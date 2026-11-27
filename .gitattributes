@@ -1,0 +1,12 @@
+* text=auto
+*.bat       text eol=crlf
+*.command   text eol=lf
+*.js        text eol=lf
+*.html      text eol=lf
+*.css       text eol=lf
+*.md        text eol=lf
+*.xlsx      binary
+*.wav       binary
+*.mp3       binary
+*.jpg       binary
+*.png       binary
