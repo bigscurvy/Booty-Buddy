@@ -1,0 +1,117 @@
+/* ===== Booty Buddy theme =====
+   These are only the starting values. The Host Panel's "Theme" card overrides them live
+   (colours, fonts, panel style, backdrop), so you rarely need to edit this file.
+   Web fonts are loaded by shared.js without blocking, so overlays still appear at once if the internet is slow. */
+:root{
+  --accent:#ffc233;
+  --panel:#0b1340ee;           /* main panel background */
+  --panel-2:#16226bee;
+  --panel-solid:#0b1340; --panel-2-solid:#16226b;
+  --tile:#0f1c8a;              /* board tiles */
+  --tile-2:#2446c7;            /* lighter end of tile gradients */
+  --tile-edge:#060c3d;
+  --tile-line:#9fb3ff;         /* tile borders */
+  --door:#7a1fa2;              /* Let's Make a Deal doors */
+  --wof-frame:#0a3d2e; --wof-tile:#1ba34f;   /* Wheel of Fortune puzzle board */
+  --text:#ffffff;
+  --muted:#aab3e6;
+  --good:#2ee59d; --bad:#ff4d6d;
+  --display:'Anton','Impact','Arial Narrow Bold',sans-serif;
+  --body:'Inter','Segoe UI','Helvetica Neue',Arial,sans-serif;
+  --radius:18px;
+  --shadow:0 10px 40px #0009;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body.overlay{width:1920px;height:1080px;overflow:hidden;background:transparent;color:var(--text);font-family:var(--body);position:relative}
+.display{font-family:var(--display);letter-spacing:.02em;text-transform:uppercase}
+.panel{background:linear-gradient(180deg,var(--panel-2),var(--panel));border:3px solid var(--accent);border-radius:var(--radius);box-shadow:var(--shadow)}
+.hidden{display:none!important}
+.fade{transition:opacity .4s, transform .4s}
+@keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 var(--glow,#fff8)}50%{box-shadow:0 0 30px 12px var(--glow,#fff8)}}
+@keyframes flip{0%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+@keyframes slideUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+
+/* ---------- panel styles (Theme card → Panel style) */
+html[data-panel=glass] .panel{background:linear-gradient(180deg,#ffffff26,#ffffff0d),var(--panel);border:2px solid #ffffff66;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+html[data-panel=neon] .panel{background:var(--panel);border:3px solid var(--accent);box-shadow:0 0 14px var(--accent),0 0 60px -6px var(--accent),inset 0 0 26px #000a}
+html[data-panel=gold] .panel{border:4px solid #e8c558;box-shadow:0 0 0 4px #7a5c12,0 0 0 8px #f7e08a,0 0 0 10px #5c440c,var(--shadow)}
+html[data-panel=flat] .panel{background:var(--panel-solid);border:0;box-shadow:12px 12px 0 #0007}
+html[data-panel=outline] .panel{background:#0000008c;border:6px solid var(--accent);box-shadow:none}
+
+/* ---------- title effects (Theme card → Title effect) */
+html[data-titlefx=shine] .title-card h1{background:linear-gradient(100deg,var(--accent) 0 40%,#fff 50%,var(--accent) 60% 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 8px 0 #0008);animation:shine 3.2s linear infinite}
+@keyframes shine{from{background-position:120% 0}to{background-position:-130% 0}}
+html[data-titlefx=neon] .title-card h1{color:#fff;text-shadow:0 0 10px #fff,0 0 26px var(--accent),0 0 60px var(--accent),0 0 110px var(--accent);animation:flicker 4s infinite}
+@keyframes flicker{0%,18%,22%,62%,64%,100%{opacity:1}20%,63%{opacity:.55}}
+html[data-titlefx=extrude] .title-card h1{text-shadow:2px 2px 0 var(--tile-edge),4px 4px 0 var(--tile-edge),6px 6px 0 var(--tile-edge),8px 8px 0 var(--tile-edge),10px 10px 0 var(--tile-edge),14px 14px 18px #000a}
+html[data-titlefx=bounce] .title-card h1{animation:bounce 1.6s ease-in-out infinite}
+@keyframes bounce{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-22px) rotate(1.5deg)}}
+
+/* ---------- marquee bulbs around the big cards (Theme card → Marquee lights) */
+html[data-marquee="1"] .marq{position:relative}
+html[data-marquee="1"] .marq::after{content:'';position:absolute;inset:-22px;border-radius:calc(var(--radius) + 22px);padding:14px;pointer-events:none;
+  background:radial-gradient(circle,#fff 0 4px,var(--accent) 5px 7px,transparent 8px) 0 0/30px 30px;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  animation:bulbs .8s steps(2) infinite;filter:drop-shadow(0 0 6px var(--accent))}
+@keyframes bulbs{from{background-position:0 0}to{background-position:30px 30px}}
+
+/* ---------- backdrops: a designed background behind the Board overlay (Theme card → Backdrop). "none" keeps it see-through. */
+body.board::before,body.board::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;display:none}
+html[data-backdrop=gradient] body.board::before{display:block;background:linear-gradient(135deg,var(--panel-2-solid),var(--panel-solid) 60%,#000)}
+html[data-backdrop=spotlights] body.board::before{display:block;background:radial-gradient(ellipse 90% 70% at 50% 110%,var(--panel-2-solid),var(--panel-solid) 55%,#000 100%)}
+html[data-backdrop=spotlights] body.board::after{display:block;inset:-40%;background:conic-gradient(from 150deg at 50% 100%,transparent 0 8deg,#ffffff24 14deg,transparent 22deg 38deg,#ffffff1c 46deg,transparent 54deg 60deg);transform-origin:50% 100%;animation:sweep 9s ease-in-out infinite alternate}
+@keyframes sweep{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+html[data-backdrop=starburst] body.board::before{display:block;inset:-60%;background:repeating-conic-gradient(from 0deg,var(--panel-solid) 0 9deg,var(--panel-2-solid) 9deg 18deg);animation:spinbg 90s linear infinite}
+html[data-backdrop=starburst] body.board::after{display:block;background:radial-gradient(circle,transparent 30%,#000a 100%)}
+@keyframes spinbg{to{transform:rotate(360deg)}}
+html[data-backdrop=curtain] body.board::before{display:block;background:repeating-linear-gradient(90deg,#3d0610 0,#a3142a 46px,#c8263f 60px,#7a0f20 84px,#3d0610 120px)}
+html[data-backdrop=curtain] body.board::after{display:block;background:linear-gradient(180deg,#000c 0,transparent 22%,transparent 70%,#000b 100%),radial-gradient(ellipse at 50% 40%,transparent 40%,#0009 100%)}
+html[data-backdrop=grid] body.board::before{display:block;background:linear-gradient(180deg,#000 0,var(--panel-solid) 55%,var(--panel-2-solid) 100%)}
+html[data-backdrop=grid] body.board::after{display:block;top:52%;left:-50%;right:-50%;bottom:-10%;background:linear-gradient(var(--tile-line) 0 3px,transparent 3px) 0 0/100% 70px,linear-gradient(90deg,var(--tile-line) 0 3px,transparent 3px) 0 0/90px 100%;transform:perspective(600px) rotateX(62deg);transform-origin:50% 0;opacity:.55;animation:gridmove 1.6s linear infinite}
+@keyframes gridmove{to{background-position:0 70px,0 0}}
+html[data-backdrop=dots] body.board::before{display:block;background:radial-gradient(circle,#ffffff38 0 9px,transparent 10px) 0 0/64px 64px,radial-gradient(circle,#ffffff22 0 9px,transparent 10px) 32px 32px/64px 64px,linear-gradient(135deg,var(--panel-2-solid),var(--panel-solid));animation:drift 14s linear infinite}
+@keyframes drift{to{background-position:64px 64px,96px 96px,0 0}}
+html[data-backdrop=vegas] body.board::before{display:block;background:radial-gradient(ellipse at 50% 0,var(--panel-2-solid),var(--panel-solid) 50%,#000 100%)}
+html[data-backdrop=vegas] body.board::after{display:block;background:radial-gradient(circle,#fff 0 2px,var(--accent) 3px 5px,transparent 13px) 0 0/190px 170px,radial-gradient(circle,#fff 0 1px,var(--accent) 2px 4px,transparent 10px) 95px 60px/230px 210px,radial-gradient(circle,var(--bad) 0 4px,transparent 12px) 40px 120px/310px 260px;opacity:.75;animation:twinkle 2.4s ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.35}to{opacity:.85}}
+/* --- more backdrops (1.7) */
+html[data-backdrop=image] body.board::before{display:block;background:var(--backdrop-img,none) center/cover no-repeat,linear-gradient(135deg,var(--panel-2-solid),var(--panel-solid))}
+html[data-backdrop=image] body.board::after{display:block;background:radial-gradient(ellipse at 50% 45%,transparent 45%,#0008 100%)}
+html[data-backdrop=stage] body.board::before{display:block;background:radial-gradient(ellipse 55% 60% at 50% -5%,#ffffff40,transparent 70%),radial-gradient(ellipse 30% 55% at 12% -5%,#ffffff26,transparent 70%),radial-gradient(ellipse 30% 55% at 88% -5%,#ffffff26,transparent 70%),linear-gradient(180deg,var(--panel-solid) 0,var(--panel-2-solid) 72%,#000 72.2%,var(--panel-solid) 100%)}
+html[data-backdrop=stage] body.board::after{display:block;top:72%;background:repeating-linear-gradient(90deg,#ffffff14 0 4px,transparent 4px 160px),linear-gradient(180deg,#ffffff2e,transparent 60%)}
+html[data-backdrop=studio] body.board::before{display:block;background:repeating-radial-gradient(circle at 50% 50%,var(--panel-solid) 0 70px,var(--panel-2-solid) 70px 140px)}
+html[data-backdrop=studio] body.board::after{display:block;inset:-60%;background:conic-gradient(from 0deg,transparent 0 20deg,#ffffff1f 40deg,transparent 60deg 180deg,#ffffff1f 220deg,transparent 240deg),radial-gradient(circle,transparent 25%,#000b 62%);animation:spinbg 40s linear infinite}
+html[data-backdrop=sunset] body.board::before{display:block;background:radial-gradient(circle at 50% 56%,#ffe680 0 150px,#ff9d3c 151px 230px,#ff4f8b 231px 300px,transparent 301px),linear-gradient(180deg,#12021f 0,#3a0d5c 30%,#a3246f 48%,#ff6f61 56%,#12021f 56.2%,#1b0733 100%)}
+html[data-backdrop=sunset] body.board::after{display:block;top:56%;left:-50%;right:-50%;bottom:-10%;background:linear-gradient(#ff5fd2 0 3px,transparent 3px) 0 0/100% 64px,linear-gradient(90deg,#ff5fd2 0 3px,transparent 3px) 0 0/90px 100%;transform:perspective(600px) rotateX(62deg);transform-origin:50% 0;opacity:.6;animation:gridmove2 1.4s linear infinite}
+@keyframes gridmove2{to{background-position:0 64px,0 0}}
+html[data-backdrop=lasers] body.board::before{display:block;background:radial-gradient(ellipse at 50% 0,var(--panel-2-solid),#000 75%)}
+html[data-backdrop=lasers] body.board::after{display:block;inset:-50%;background:repeating-conic-gradient(from 90deg at 50% 50%,transparent 0 11deg,var(--accent) 11.2deg 11.7deg,transparent 12deg 23deg,var(--tile-line) 23.2deg 23.6deg,transparent 24deg 30deg);opacity:.5;transform-origin:50% 50%;animation:sweep 7s ease-in-out infinite alternate;-webkit-mask:radial-gradient(circle,#000 10%,transparent 60%);mask:radial-gradient(circle,#000 10%,transparent 60%)}
+html[data-backdrop=aurora] body.board::before{display:block;background:linear-gradient(160deg,#03040c,var(--panel-solid))}
+html[data-backdrop=aurora] body.board::after{display:block;inset:-30%;background:radial-gradient(ellipse 34% 26% at 30% 40%,var(--accent),transparent 70%),radial-gradient(ellipse 30% 30% at 68% 55%,var(--tile-2),transparent 70%),radial-gradient(ellipse 26% 22% at 52% 30%,var(--bad),transparent 70%),radial-gradient(ellipse 30% 20% at 40% 70%,var(--good),transparent 70%);filter:blur(70px);opacity:.6;animation:aurora 16s ease-in-out infinite alternate}
+@keyframes aurora{0%{transform:rotate(0) scale(1)}50%{transform:rotate(25deg) scale(1.15)}100%{transform:rotate(-20deg) scale(1.05)}}
+html[data-backdrop=bokeh] body.board::before{display:block;background:linear-gradient(135deg,var(--panel-solid),#000)}
+html[data-backdrop=bokeh] body.board::after{display:block;inset:-10%;background:radial-gradient(circle,var(--accent) 0 60px,transparent 62px) 0 0/520px 430px,radial-gradient(circle,var(--tile-line) 0 90px,transparent 92px) 180px 240px/700px 560px,radial-gradient(circle,var(--tile-2) 0 130px,transparent 132px) 420px 80px/900px 720px,radial-gradient(circle,#fff 0 36px,transparent 38px) 90px 320px/610px 500px;filter:blur(14px);opacity:.33;animation:bokeh 30s linear infinite alternate}
+@keyframes bokeh{to{background-position:160px -120px,60px 420px,300px 220px,260px 180px}}
+html[data-backdrop=stripes] body.board::before{display:block;inset:-200px;background:repeating-linear-gradient(45deg,var(--panel-solid) 0 70px,var(--panel-2-solid) 70px 140px);animation:stripes 6s linear infinite}
+@keyframes stripes{to{transform:translateX(198px)}}
+html[data-backdrop=stripes] body.board::after{display:block;background:radial-gradient(circle,transparent 35%,#0009 100%)}
+html[data-backdrop=checker] body.board::before{display:block;inset:-200px;background:repeating-conic-gradient(var(--panel-solid) 0 25%,var(--panel-2-solid) 0 50%) 0 0/200px 200px;animation:checker 10s linear infinite}
+@keyframes checker{to{transform:translate(200px,200px)}}
+html[data-backdrop=checker] body.board::after{display:block;background:radial-gradient(circle,transparent 30%,#000a 100%)}
+html[data-backdrop=confetti] body.board::before{display:block;background:linear-gradient(160deg,var(--panel-2-solid),var(--panel-solid))}
+html[data-backdrop=confetti] body.board::after{display:block;top:-1080px;height:2160px;bottom:auto;background:radial-gradient(ellipse 9px 5px at 60px 70px,var(--accent) 98%,transparent),radial-gradient(ellipse 5px 10px at 210px 300px,var(--bad) 98%,transparent),radial-gradient(ellipse 9px 4px at 330px 140px,var(--good) 98%,transparent),radial-gradient(ellipse 5px 10px at 120px 420px,var(--tile-line) 98%,transparent),radial-gradient(ellipse 8px 4px at 440px 500px,#fff 98%,transparent),radial-gradient(ellipse 4px 9px at 520px 240px,var(--accent) 98%,transparent),radial-gradient(ellipse 8px 4px at 30px 380px,var(--bad) 98%,transparent),radial-gradient(ellipse 5px 9px at 400px 330px,var(--good) 98%,transparent),radial-gradient(ellipse 4px 8px at 270px 40px,#fff 98%,transparent),radial-gradient(ellipse 9px 5px at 150px 200px,var(--tile-line) 98%,transparent);background-size:560px 540px;animation:confetti 9s linear infinite;opacity:.9}
+@keyframes confetti{to{transform:translateY(1080px)}}
+html[data-backdrop=felt] body.board::before{display:block;background:repeating-linear-gradient(45deg,#0000 0 3px,#0001 3px 4px),radial-gradient(ellipse at 50% 45%,var(--wof-tile),var(--wof-frame) 72%,#000 120%)}
+html[data-backdrop=felt] body.board::after{display:block;inset:26px;border:6px solid var(--accent);border-radius:40px;opacity:.55;box-shadow:inset 0 0 0 10px #0003}
+/* --- holiday backdrops */
+html[data-backdrop=snow] body.board::before{display:block;background:radial-gradient(ellipse 80% 40% at 50% 105%,#ffffff55,transparent 70%),linear-gradient(180deg,var(--panel-solid),var(--panel-2-solid))}
+html[data-backdrop=snow] body.board::after{display:block;background:radial-gradient(circle,#fff 0 5px,transparent 6px) 0 0/270px 270px,radial-gradient(circle,#fff 0 4px,transparent 5px) 140px 90px/270px 270px,radial-gradient(circle,#ffffffcc 0 3px,transparent 4px) 60px 30px/190px 190px,radial-gradient(circle,#ffffffcc 0 3px,transparent 4px) 150px 130px/190px 190px,radial-gradient(circle,#ffffff99 0 2px,transparent 3px) 20px 70px/120px 120px,radial-gradient(circle,#ffffff99 0 2px,transparent 3px) 80px 10px/120px 120px;animation:snow 14s linear infinite}
+@keyframes snow{to{background-position:0 540px,140px 630px,60px 410px,150px 510px,20px 430px,80px 370px}}
+html[data-backdrop=candycane] body.board::before{display:block;inset:-200px;background:repeating-linear-gradient(45deg,#d1121f 0 56px,#fff 56px 84px,#1c9a57 84px 98px,#fff 98px 140px);animation:stripes 8s linear infinite}
+html[data-backdrop=candycane] body.board::after{display:block;background:radial-gradient(circle,#0000 25%,#0009 100%)}
+html[data-backdrop=xmaslights] body.board::before{display:block;background:radial-gradient(ellipse 70% 50% at 50% 100%,var(--panel-2-solid),transparent 70%),linear-gradient(180deg,#02060d,var(--panel-solid))}
+html[data-backdrop=xmaslights] body.board::after{display:block;background:radial-gradient(ellipse 13px 19px at 50px 58px,#fff 0 3px,#ff3b3b 4px 98%,transparent),radial-gradient(ellipse 13px 19px at 150px 72px,#fff 0 3px,#ffd23f 4px 98%,transparent),radial-gradient(ellipse 13px 19px at 250px 58px,#fff 0 3px,#3ddc84 4px 98%,transparent),radial-gradient(ellipse 13px 19px at 350px 72px,#fff 0 3px,#4da3ff 4px 98%,transparent),radial-gradient(ellipse 13px 19px at 450px 58px,#fff 0 3px,#ff7ad9 4px 98%,transparent),linear-gradient(#1b2b22,#1b2b22) 0 44px/500px 4px,radial-gradient(circle 46px at 50px 58px,#ff3b3b66,transparent),radial-gradient(circle 46px at 150px 72px,#ffd23f66,transparent),radial-gradient(circle 46px at 250px 58px,#3ddc8466,transparent),radial-gradient(circle 46px at 350px 72px,#4da3ff66,transparent),radial-gradient(circle 46px at 450px 58px,#ff7ad966,transparent);background-repeat:repeat-x;background-size:500px 140px;animation:bulbs2 1.6s steps(1) infinite}
+@keyframes bulbs2{0%{filter:hue-rotate(0deg) brightness(1.15)}50%{filter:hue-rotate(70deg) brightness(.8)}}
+body.board.blank::before,body.board.blank::after{display:none!important}

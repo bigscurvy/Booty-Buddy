@@ -1,0 +1,58 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Player Nameplate</title>
+<link rel="stylesheet" href="/theme.css">
+<!-- OBS Browser Source: width 640, height 180.  URL: /overlay/player?slot=1   (optional &frame=1 to draw a camera frame: width 640 height 540) -->
+<style>
+body{margin:0;background:transparent;font-family:var(--body);color:#fff;overflow:hidden}
+#wrap{position:relative;width:640px}
+#frame{width:640px;height:360px;border:8px solid var(--c,#fff);border-radius:18px 18px 0 0;box-shadow:inset 0 0 0 2px #0008;display:none;transition:border-color .3s}
+body.framed #frame{display:block}
+#plate{height:180px;display:flex;align-items:stretch;border-radius:18px;overflow:hidden;box-shadow:var(--shadow);background:linear-gradient(180deg,var(--panel-2),var(--panel));border:5px solid var(--c,#fff);transition:transform .25s, filter .3s, opacity .3s}
+body.framed #plate{border-radius:0 0 18px 18px;border-top:none}
+#bar{width:26px;background:var(--c)}
+#main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 26px;min-width:0}
+#name{font-size:56px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1}
+#sub{font-size:28px;color:var(--muted);height:36px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#score{min-width:210px;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:78px;background:#0006;padding:0 18px;transition:color .3s}
+#score.neg{color:var(--bad)}
+body.won #plate{--glow:var(--c);animation:pulse 1s infinite;transform:scale(1.03)}
+body.won #frame{box-shadow:0 0 40px 10px var(--c)}
+body.excluded #plate{filter:grayscale(1) brightness(.6)}
+body.offline #sub::after{content:'(offline)'}
+#badge{position:absolute;right:14px;top:-10px;font-family:var(--display);font-size:44px;background:var(--accent);color:#111;border-radius:12px;padding:0 16px;display:none}
+body.framed #badge{top:14px}
+#bubble{position:absolute;left:50%;transform:translateX(-50%);bottom:190px;background:#fff;color:#111;font-size:46px;font-weight:800;padding:10px 30px;border-radius:16px;white-space:nowrap;display:none;animation:pop .4s;box-shadow:var(--shadow)}
+#bubble.win{background:var(--good)}
+.bump{animation:pop .4s}
+</style></head>
+<body>
+<div id="wrap"><div id="frame"></div><div id="plate"><div id="bar"></div><div id="main"><div id="name">Player</div><div id="sub"></div></div><div id="score">0</div></div><div id="badge"></div><div id="bubble"></div></div>
+<script src="/shared.js"></script>
+<script>
+const slot = +(GS.qs.get('slot') || 1);
+if (GS.qs.get('frame')) document.body.classList.add('framed');
+let lastScore = null;
+const $ = id => document.getElementById(id);
+GS.connect({ onState: s => {
+  GS.applyTheme(s);
+  const p = s.players.find(p => p.slot === slot);
+  document.body.style.opacity = p ? 1 : 0;
+  if (!p) return;
+  document.documentElement.style.setProperty('--c', p.color);
+  $('name').textContent = p.name;
+  $('score').textContent = GS.money(p.score); $('score').classList.toggle('neg', p.score < 0);
+  if (lastScore !== null && lastScore !== p.score) { $('score').classList.remove('bump'); void $('score').offsetWidth; $('score').classList.add('bump'); }
+  lastScore = p.score;
+  const leader = GS.buzzLeader(s);
+  const pos = s.buzz.order.findIndex(o => o.pid === p.id);
+  document.body.classList.toggle('won', s.buzz.status === 'won' && leader?.id === p.id);
+  document.body.classList.toggle('excluded', s.buzz.excluded.includes(p.id) && s.buzz.status !== 'closed');
+  document.body.classList.toggle('offline', !p.online);
+  $('badge').style.display = pos >= 0 && s.buzz.status !== 'closed' ? 'block' : 'none'; $('badge').textContent = '#' + (pos + 1);
+  const sub = s.input.open && !s.input.revealed ? (s.input.submitted.includes(p.id) ? '✔ Locked in' : 'Thinking…') : '';
+  $('sub').textContent = sub;
+  const resp = s.input.revealed ? s.input.responses[p.id] : undefined;
+  $('bubble').style.display = resp !== undefined ? 'block' : 'none';
+  $('bubble').textContent = resp ?? ''; $('bubble').classList.toggle('win', s.input.winners.includes(p.id));
+}});
+</script></body></html>

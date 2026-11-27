@@ -1,0 +1,317 @@
+<title>Booty Buddy OBS Guide</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --ground:#f2f3f8; --surface:#ffffff; --sunk:#e7e9f2; --ink:#171a2e; --muted:#5b6183; --line:#d5d8e6;
+  --marquee:#c98a0b; --marquee-soft:#fbeecb; --signal:#2f5bea; --signal-soft:#e3e9fd; --stop:#c8364d;
+  --display:'Bungee','Arial Black',Impact,sans-serif; --body:'IBM Plex Sans','Segoe UI',Helvetica,Arial,sans-serif; --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ground:#0f1120;--surface:#171a2f;--sunk:#0b0d19;--ink:#e8eaf6;--muted:#9aa0c3;--line:#2a2f4d;--marquee:#f2b632;--marquee-soft:#3a2d0c;--signal:#7c9bff;--signal-soft:#1c2750;--stop:#ff6f86}}
+:root[data-theme="dark"]{--ground:#0f1120;--surface:#171a2f;--sunk:#0b0d19;--ink:#e8eaf6;--muted:#9aa0c3;--line:#2a2f4d;--marquee:#f2b632;--marquee-soft:#3a2d0c;--signal:#7c9bff;--signal-soft:#1c2750;--stop:#ff6f86}
+*{box-sizing:border-box}
+body{background:var(--ground);color:var(--ink);font:16px/1.6 var(--body);padding-inline:16px;padding-block:0 60px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:230px minmax(0,1fr);gap:48px}
+@media (max-width:900px){.wrap{grid-template-columns:1fr;gap:0}nav.toc{display:none}}
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);align-self:start;padding-top:40px;font-size:14px}
+nav.toc a{display:block;color:var(--muted);text-decoration:none;padding:4px 0 4px 12px;border-left:2px solid var(--line)}
+nav.toc a:hover,nav.toc a:focus-visible{color:var(--ink);border-left-color:var(--marquee);outline:none}
+header.hero{padding:40px 0 18px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.bulbs{display:flex;gap:9px;margin-bottom:18px}.bulbs i{width:10px;height:10px;border-radius:50%;background:var(--marquee);box-shadow:0 0 10px var(--marquee)}
+.bulbs i:nth-child(even){opacity:.45}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(34px,6vw,58px);line-height:1;margin:0 0 14px;letter-spacing:.01em;text-wrap:balance}
+.lede{font-size:19px;color:var(--muted);max-width:62ch;margin:0}
+h2{font-size:26px;line-height:1.2;margin:56px 0 12px;text-wrap:balance;scroll-margin-top:20px}
+h2 small{display:block;font:600 12px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--marquee);margin-bottom:8px}
+h3{font-size:18px;margin:28px 0 8px}
+p,li{max-width:70ch}
+a{color:var(--signal)}
+code,.mono{font-family:var(--mono);font-size:.88em;background:var(--sunk);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto;margin:14px 0;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;min-width:640px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:var(--sunk)}
+tr:last-child td{border-bottom:0}
+td .mono{white-space:nowrap}
+.os{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+@media (max-width:640px){.os{grid-template-columns:1fr}}
+.os>div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.os h4{margin:0 0 6px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.os ol,.os ul{margin:0;padding-left:20px}.os li{margin:4px 0}
+.callout{border-left:4px solid var(--marquee);background:var(--marquee-soft);padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;max-width:74ch}
+.callout.info{border-color:var(--signal);background:var(--signal-soft)}
+.stack{list-style:none;padding:0;margin:16px 0;max-width:760px;display:flex;flex-direction:column;gap:6px;counter-reset:layer}
+.stack li{display:grid;grid-template-columns:44px 210px 1fr;gap:12px;align-items:baseline;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 14px;max-width:none}
+.stack li::before{counter-increment:layer;content:counter(layer);font:600 13px var(--mono);color:var(--muted)}
+.stack li b{font-weight:600}.stack li span{color:var(--muted);font-size:14.5px}
+.stack li.grp{background:var(--signal-soft);border-color:transparent}
+@media (max-width:640px){.stack li{grid-template-columns:30px 1fr}.stack li span{grid-column:2}}
+.bp{margin:16px 0 30px}
+.bp svg{width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--line);background:var(--sunk)}
+.bp svg .r{stroke-width:4}
+.bp svg text{font-family:var(--body);font-size:34px;fill:var(--ink)}
+.bp svg text.c{font-family:var(--mono);font-size:24px;fill:var(--muted)}
+.bp figcaption{font-size:14px;color:var(--muted);margin-top:8px;max-width:80ch}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:14px 0}
+.cols>div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.cols h4{margin:0 0 6px;font-size:16px}
+.cols p,.cols ul{margin:0;font-size:14.5px}.cols ul{padding-left:18px}
+.check{list-style:none;padding:0}.check li{padding-left:28px;position:relative;margin:6px 0}
+.check li::before{content:'';position:absolute;left:0;top:5px;width:15px;height:15px;border:2px solid var(--marquee);border-radius:3px}
+.flow{overflow-x:auto;margin:14px 0}
+.flow svg{min-width:680px;width:100%;height:auto}
+.flow text{font-family:var(--body);fill:var(--ink);font-size:15px}.flow text.s{fill:var(--muted);font-size:12.5px}
+</style>
+
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <a href="#flow">How it fits together</a>
+  <a href="#setup">One-time setup</a>
+  <a href="#cams">Player cameras</a>
+  <a href="#audio">Discord audio</a>
+  <a href="#sources">Browser sources</a>
+  <a href="#layers">Layer order</a>
+  <a href="#scenes">Scene plan</a>
+  <a href="#blueprints">Layout blueprints</a>
+  <a href="#sets">Sets &amp; artwork</a>
+  <a href="#shows">Per-show notes</a>
+  <a href="#checklist">Show-day checklist</a>
+  <a href="#trouble">Troubleshooting</a>
+</nav>
+<main>
+<header class="hero">
+  <div class="bulbs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <h1>Booty Buddy — OBS Guide</h1>
+  <p class="lede">How to build the OBS side of your show: getting Discord players on screen, which browser sources to add, how to stack them, and ready-to-copy layouts for a 1920×1080 canvas. Works on macOS and Windows.</p>
+</header>
+
+<h2 id="flow"><small>Overview</small>How it fits together</h2>
+<p>Booty Buddy is a small server on your computer. Everything else talks to it.</p>
+<div class="flow">
+<svg viewBox="0 0 900 250" role="img" aria-label="Players' phones and your host panel send actions to the Booty Buddy server; the server pushes updates to OBS overlays; Discord carries voice and video into OBS.">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
+  <g stroke="var(--line)" stroke-width="2" fill="var(--surface)">
+    <rect x="10" y="20" width="190" height="64" rx="10"/><rect x="10" y="150" width="190" height="64" rx="10"/>
+    <rect x="330" y="85" width="220" height="64" rx="10" style="stroke:var(--marquee)"/>
+    <rect x="690" y="20" width="200" height="64" rx="10"/><rect x="690" y="150" width="200" height="64" rx="10" style="stroke:var(--signal)"/>
+  </g>
+  <text x="105" y="48" text-anchor="middle" font-weight="600">Players' phones</text><text class="s" x="105" y="68" text-anchor="middle">/buzz · buzz, bids, answers</text>
+  <text x="105" y="178" text-anchor="middle" font-weight="600">Your host panel</text><text class="s" x="105" y="198" text-anchor="middle">/host · scores, game, timer</text>
+  <text x="440" y="113" text-anchor="middle" font-weight="600">Booty Buddy server</text><text class="s" x="440" y="133" text-anchor="middle">node server.js · games/*.xlsx</text>
+  <text x="790" y="48" text-anchor="middle" font-weight="600">Discord call</text><text class="s" x="790" y="68" text-anchor="middle">voice + webcams</text>
+  <text x="790" y="178" text-anchor="middle" font-weight="600">OBS</text><text class="s" x="790" y="198" text-anchor="middle">/overlay/* browser sources</text>
+  <g stroke="var(--muted)" stroke-width="2" fill="none" marker-end="url(#ar)">
+    <path d="M200 52 C270 52 280 105 326 110"/><path d="M200 182 C270 182 280 130 326 125"/>
+    <path d="M550 125 C610 130 630 180 686 182"/><path d="M790 84 L790 146"/>
+  </g>
+  <text class="s" x="260" y="36">through a tunnel link</text><text class="s" x="580" y="200">live updates</text><text class="s" x="800" y="120">window capture</text>
+</svg>
+</div>
+<p>Players never need an account or an app — they open a link from Discord. OBS never needs a plugin — every overlay is a plain Browser Source. The same six overlays run all 15 game shows and the casino mini-games.</p>
+
+<h2 id="setup"><small>Once</small>One-time setup</h2>
+<div class="os">
+  <div><h4>macOS</h4><ol>
+    <li>Install Node.js LTS from <a href="https://nodejs.org">nodejs.org</a>.</li>
+    <li>Install the tunnel tool: <code>brew install cloudflared</code> (needs <a href="https://brew.sh">Homebrew</a>).</li>
+    <li>Double-click <code>Start-Mac.command</code>. The first time, macOS may block it: right-click → Open. If it says "permission denied", run <code>chmod +x Start-Mac.command</code> in Terminal.</li>
+  </ol></div>
+  <div><h4>Windows</h4><ol>
+    <li>Install Node.js LTS from <a href="https://nodejs.org">nodejs.org</a>.</li>
+    <li>Install the tunnel tool: <code>winget install --id Cloudflare.cloudflared</code>, then close and reopen the window. Or drop <code>cloudflared.exe</code> into the Booty Buddy folder.</li>
+    <li>Double-click <code>Start-Windows.bat</code>. Allow Node through the firewall if asked.</li>
+  </ol></div>
+</div>
+<p>The start script opens the host panel. When cloudflared is installed, the server window prints a <b>public player link</b> ending in <code>trycloudflare.com/buzz</code> and fills it into the host panel's "Player join link" card. It changes each time you restart, so post it in Discord at the start of each show.</p>
+<p>In OBS: <b>Settings → Video</b> → Base and Output resolution <code>1920x1080</code>, 30 or 60 FPS. Every overlay is designed for that canvas.</p>
+<div class="callout"><b>Keep the host link private.</b> It contains your host key (<code>?key=…</code>). Players only ever get the <code>/buzz</code> link.</div>
+
+<h2 id="cams"><small>Video</small>Getting player cameras into OBS</h2>
+<p>Discord doesn't give OBS a separate video feed per person, so choose one of these approaches. Most hosts start with A and move to B when they want cleaner shots.</p>
+
+<h3>Option A — Crop the Discord call window (no extra setup for players)</h3>
+<div class="os">
+  <div><h4>In Discord</h4><ol>
+    <li>Join the voice channel, have everyone turn on camera.</li>
+    <li>Pop the call out or make it full-screen, and use the <b>grid</b> layout so tiles stay put.</li>
+    <li>In <b>User Settings → Voice &amp; Video</b>, turn off <b>Show Non-Video Participants</b> so empty tiles don't reshuffle the grid.</li>
+    <li>Make the call window as large as your screen allows — every crop is a slice of it.</li>
+  </ol></div>
+  <div><h4>In OBS</h4><ol>
+    <li>Add the call window once: macOS → <b>macOS Screen Capture</b> set to Window capture; Windows → <b>Window Capture</b> with the Discord window and the "Windows 10 (1903 and up)" method.</li>
+    <li>Right-click it → <b>Copy</b>, then <b>Paste (Reference)</b> once per player. References share one capture, so it costs no extra performance.</li>
+    <li>On each copy, hold <kbd>Alt</kbd> (Windows) or <kbd>Option</kbd> (Mac) while dragging an edge to crop down to one player's tile, or use <b>Edit Transform → Crop</b> for exact numbers.</li>
+    <li>Rename each one <code>CAM · Player 1</code>, <code>CAM · Player 2</code>…</li>
+  </ol></div>
+</div>
+<div class="callout info">Discord moves tiles when people join, leave or turn cameras off. Have players join in slot order, keep cameras on, and re-check crops right before you go live. Match Discord order to the <b>slot numbers</b> in the host panel so nameplate 1 sits under camera 1.</div>
+
+<h3>Option B — VDO.Ninja per-player feeds (best quality)</h3>
+<p>Players stay in Discord for voice, and also open one browser link that sends only their webcam to you. Each player becomes a clean, uncropped source that never moves.</p>
+<div class="scroll"><table>
+  <tr><th>Who</th><th>Link (swap in your own IDs)</th><th>Why</th></tr>
+  <tr><td>Player 1 opens</td><td><span class="mono">https://vdo.ninja/?push=bbP1-change-me&amp;webcam&amp;audiodevice=0</span></td><td>Sends camera only; microphone disabled so there's no echo with Discord</td></tr>
+  <tr><td>OBS Browser Source</td><td><span class="mono">https://vdo.ninja/?view=bbP1-change-me&amp;cleanoutput</span></td><td>Shows just that video with no buttons or pop-ups</td></tr>
+</table></div>
+<p>Repeat with <code>bbP2-change-me</code>, <code>bbP3-change-me</code>… Use IDs that are hard to guess. Browser Source size 1280×720, then scale it into the layout. Right-click the source → <b>Interact</b> if you ever need to click play.</p>
+
+<h3>Option C — Voice-only players</h3>
+<p>For players without cameras, use the nameplate overlay alone, or add Discord's StreamKit voice widget for speaking indicators. The nameplate still glows when they buzz in.</p>
+
+<h2 id="audio"><small>Sound</small>Discord audio into OBS</h2>
+<div class="os">
+  <div><h4>macOS (13 Ventura or newer)</h4><ul>
+    <li>OBS 30+: add <b>macOS Audio Capture</b> and pick the Discord application.</li>
+    <li>Older OBS 28/29: the <b>macOS Screen Capture</b> source in Application or Window mode also captures that app's audio.</li>
+    <li>Add your microphone as its own <b>Audio Input Capture</b>.</li>
+  </ul></div>
+  <div><h4>Windows</h4><ul>
+    <li>Add <b>Application Audio Capture</b> and select <code>Discord.exe</code>.</li>
+    <li>Add your microphone as <b>Audio Input Capture</b>.</li>
+    <li>Turn off the global Desktop Audio device in Settings → Audio if it doubles Discord.</li>
+  </ul></div>
+</div>
+<p>Wear headphones. If Discord comes out of your speakers, your mic picks it up and players hear themselves.</p>
+
+<h2 id="sources"><small>Overlays</small>Browser sources to add</h2>
+<p>Add each as <b>Sources → + → Browser</b>. Uncheck <b>Local file</b>, paste the URL, set the size below. The host panel's "OBS browser source URLs" card has copy buttons for all of them.</p>
+<div class="scroll"><table>
+  <tr><th>Source name</th><th>URL</th><th>Size</th><th>What it shows</th></tr>
+  <tr><td>OVL · Board</td><td><span class="mono">http://localhost:3000/overlay/board</span></td><td>1920×1080</td><td>Title card, join link, the game (Jeopardy grid, Feud board, Wheel, prices, doors, questions), full leaderboard. Follows the Screen buttons in the host panel.</td></tr>
+  <tr><td>OVL · Alerts</td><td><span class="mono">…/overlay/alerts</span></td><td>1920×1080</td><td>"Buzzed in" banner, countdown ring, right/wrong flashes, Feud strike X's, "lock in your answers". Add <code>?timer=topleft</code>, <code>center</code> or <code>off</code> to move the timer.</td></tr>
+  <tr><td>OVL · Scores</td><td><span class="mono">…/overlay/scores</span></td><td>1920×1080</td><td>Score podiums along the bottom (<code>?pos=top</code> for top). Hides itself on Title, Join and Leaderboard screens.</td></tr>
+  <tr><td>OVL · Player 1…N</td><td><span class="mono">…/overlay/player?slot=1</span></td><td>640×180</td><td>Nameplate with score, buzz glow and revealed answers. Add <code>&amp;frame=1</code> and size 640×540 to also draw a colored frame for the camera above it.</td></tr>
+  <tr><td>OVL · Lower third</td><td><span class="mono">…/overlay/lowerthird</span></td><td>1920×1080</td><td>Name/title strap you type in the host panel.</td></tr>
+  <tr><td>SFX</td><td><span class="mono">…/overlay/sfx</span></td><td>100×100</td><td>Sound effects only. Check <b>Control audio via OBS</b>. Add it once, in one place.</td></tr>
+</table></div>
+<p>For every Booty Buddy browser source, leave <b>Shutdown source when not visible</b> and <b>Refresh browser when scene becomes active</b> unchecked, so overlays stay connected when you switch scenes. If an overlay ever looks stale, select it and click <b>Refresh</b>.</p>
+<div class="callout info"><b>Run the host panel inside OBS.</b> <b>Docks → Custom Browser Docks</b> (under View on older OBS), name it "Host", paste your host link with the key. Keyboard shortcuts (A, R, C, W, T, X) work while the dock has focus. Setting OBS Studio's WebSocket server (Tools → WebSocket Server Settings) lets the panel's "OBS scenes" card switch scenes too.</div>
+<p>To hear sound effects yourself: in <b>Edit → Advanced Audio Properties</b>, set SFX to <b>Monitor and Output</b>. Discord players won't hear them unless you route OBS monitoring into Discord with a virtual cable (BlackHole on Mac, VB-CABLE on Windows) — optional.</p>
+
+<h2 id="layers"><small>Stacking</small>Layer order</h2>
+<p>OBS draws the top of the Sources list in front. Build every show scene in this order, top to bottom. Blue rows are best kept as nested scenes (next section) so you edit them once.</p>
+<ol class="stack">
+  <li class="grp"><b>[SRC] Overlays</b><span>Alerts, Lower third, SFX — always on top so banners cover everything</span></li>
+  <li><b>OVL · Scores</b><span>Score strip. Leave out of layouts where nameplates already show scores.</span></li>
+  <li class="grp"><b>[SRC] Players</b><span>Nameplates above their cameras, then camera frames/podium art, then cameras</span></li>
+  <li><b>Host camera</b><span>Your webcam, with an optional frame PNG above it</span></li>
+  <li><b>OVL · Board</b><span>The game display, scaled into the layout</span></li>
+  <li class="grp"><b>[SRC] Set</b><span>Podium art, logo, stage lights, then the background image or looping video last</span></li>
+  <li><b>Audio</b><span>Mic, Discord audio, music — position doesn't matter for audio</span></li>
+</ol>
+<p>Inside <b>[SRC] Players</b>, keep each player's pieces together: <code>OVL · Player 1</code> above <code>Frame 1</code> above <code>CAM · Player 1</code>. Group them (select → right-click → Group Selected Items) so the three move as one.</p>
+
+<h2 id="scenes"><small>Structure</small>Scene plan</h2>
+<p>Make the reusable pieces as their own scenes, prefixed <code>[SRC]</code>, then add them to show scenes with <b>+ → Scene</b>. Change a crop once and every show scene updates.</p>
+<div class="scroll"><table>
+  <tr><th>Scene</th><th>Contains</th><th>Host panel screen</th><th>Use it for</th></tr>
+  <tr><td><b>[SRC] Set</b></td><td>Background loop, stage art, logo</td><td>—</td><td>Building block</td></tr>
+  <tr><td><b>[SRC] Players</b></td><td>All cameras, frames, nameplates in the main layout</td><td>—</td><td>Building block</td></tr>
+  <tr><td><b>[SRC] Overlays</b></td><td>Alerts, Lower third, SFX</td><td>—</td><td>Building block</td></tr>
+  <tr><td>1 · Starting Soon</td><td>[SRC] Set, Board, music</td><td>Title, then Join link</td><td>Pre-show; players connect buzzers</td></tr>
+  <tr><td>2 · Welcome</td><td>[SRC] Set, host cam large, [SRC] Players, [SRC] Overlays</td><td>Title</td><td>Intros with the lower third ("Intro player…")</td></tr>
+  <tr><td>3 · Main Game</td><td>[SRC] Set, Board, host cam small, [SRC] Players, [SRC] Overlays</td><td>Game</td><td>Most of the show</td></tr>
+  <tr><td>4 · Spotlight</td><td>[SRC] Set, one player cam large + nameplate, Board small, [SRC] Overlays</td><td>Game</td><td>Daily Doubles, Final, Fast Money, making a deal</td></tr>
+  <tr><td>5 · Leaderboard</td><td>[SRC] Set, Board, [SRC] Overlays</td><td>Leaderboard</td><td>Between rounds</td></tr>
+  <tr><td>6 · Winner</td><td>[SRC] Set, winner cam large, Lower third, confetti video</td><td>Leaderboard</td><td>Ending</td></tr>
+</table></div>
+<p>Turn on <b>Studio Mode</b> to line up the next scene before cutting to it. A Stinger transition in your show's colors makes scene changes feel produced.</p>
+
+<h2 id="blueprints"><small>Coordinates</small>Layout blueprints</h2>
+<p>Each box gives <span class="mono">x,y · width×height</span> on the 1920×1080 canvas. In OBS, right-click a source → <b>Transform → Edit Transform</b> and type the position and size. Browser sources keep their native size (above) — you only change the transform.</p>
+
+<figure class="bp">
+<svg viewBox="0 0 1920 1080" role="img" aria-label="Layout A: board top center, host cam top right, four player blocks along the bottom">
+  <rect class="r" x="320" y="20" width="1280" height="720" fill="none" stroke="var(--marquee)"/><text x="360" y="80">OVL · Board</text><text class="c" x="360" y="118">320,20 · 1280×720</text>
+  <rect class="r" x="1615" y="20" width="290" height="163" fill="none" stroke="var(--signal)"/><text x="1630" y="70">Host</text><text class="c" x="1630" y="104">1615,20</text><text class="c" x="1630" y="134">290×163</text>
+  <g fill="none" stroke="var(--stop)">
+    <rect class="r" x="196" y="770" width="352" height="297"/><rect class="r" x="588" y="770" width="352" height="297"/><rect class="r" x="980" y="770" width="352" height="297"/><rect class="r" x="1372" y="770" width="352" height="297"/>
+  </g>
+  <g fill="none" stroke="var(--muted)" stroke-dasharray="10 8"><rect x="196" y="770" width="352" height="198"/><rect x="588" y="770" width="352" height="198"/><rect x="980" y="770" width="352" height="198"/><rect x="1372" y="770" width="352" height="198"/></g>
+  <text x="212" y="830">Player 1</text><text class="c" x="212" y="866">196,770</text><text x="604" y="830">Player 2</text><text class="c" x="604" y="866">588,770</text><text x="996" y="830">Player 3</text><text class="c" x="996" y="866">980,770</text><text x="1388" y="830">Player 4</text><text class="c" x="1388" y="866">1372,770</text>
+</svg>
+<figcaption><b>A · Board + 4 players</b> (Jeopardy, Trivia, Price, Wheel). Each player block is <code>/overlay/player?slot=N&amp;frame=1</code> at <b>352×297</b>. The camera (dashed) sits inside the frame at the same x,y, <b>352×198</b>. For 3 players use x = 392, 784, 1176.</figcaption>
+</figure>
+
+<figure class="bp">
+<svg viewBox="0 0 1920 1080" role="img" aria-label="Layout B: two columns of three players on each side, board center, host cam below the board">
+  <rect class="r" x="410" y="40" width="1100" height="619" fill="none" stroke="var(--marquee)"/><text x="450" y="100">OVL · Board</text><text class="c" x="450" y="138">410,40 · 1100×619</text>
+  <rect class="r" x="720" y="690" width="480" height="270" fill="none" stroke="var(--signal)"/><text x="740" y="750">Host</text><text class="c" x="740" y="788">720,690 · 480×270</text>
+  <g fill="none" stroke="var(--stop)">
+    <rect class="r" x="15" y="28" width="380" height="321"/><rect class="r" x="15" y="379" width="380" height="321"/><rect class="r" x="15" y="730" width="380" height="321"/>
+    <rect class="r" x="1525" y="28" width="380" height="321"/><rect class="r" x="1525" y="379" width="380" height="321"/><rect class="r" x="1525" y="730" width="380" height="321"/>
+  </g>
+  <text x="35" y="90">Team A · 1</text><text class="c" x="35" y="126">15,28</text><text x="35" y="441">Team A · 2</text><text class="c" x="35" y="477">15,379</text><text x="35" y="792">Team A · 3</text><text class="c" x="35" y="828">15,730</text>
+  <text x="1545" y="90">Team B · 4</text><text class="c" x="1545" y="126">1525,28</text><text x="1545" y="441">Team B · 5</text><text class="c" x="1545" y="477">1525,379</text><text x="1545" y="792">Team B · 6</text><text class="c" x="1545" y="828">1525,730</text>
+</svg>
+<figcaption><b>B · Two teams, 6 players</b> (Family Feud). Player blocks with <code>&amp;frame=1</code> at <b>380×321</b>; cameras <b>380×214</b> at the same x,y. For Feud scoring, add the two families as players in the host panel and use slots 1 and 2 as team nameplates under each column instead.</figcaption>
+</figure>
+
+<figure class="bp">
+<svg viewBox="0 0 1920 1080" role="img" aria-label="Layout C: one large player camera with nameplate on the left, board and host cam stacked on the right">
+  <rect class="r" x="80" y="110" width="1120" height="630" fill="none" stroke="var(--stop)"/><text x="120" y="180">CAM · Player N</text><text class="c" x="120" y="218">80,110 · 1120×630</text>
+  <rect class="r" x="80" y="750" width="1120" height="315" fill="none" stroke="var(--stop)" stroke-dasharray="14 8"/><text x="120" y="820">OVL · Player N (no frame)</text><text class="c" x="120" y="858">80,750 · 1120×315</text>
+  <rect class="r" x="1240" y="110" width="640" height="360" fill="none" stroke="var(--marquee)"/><text x="1270" y="170">OVL · Board</text><text class="c" x="1270" y="208">1240,110 · 640×360</text>
+  <rect class="r" x="1240" y="510" width="640" height="360" fill="none" stroke="var(--signal)"/><text x="1270" y="570">Host</text><text class="c" x="1270" y="608">1240,510 · 640×360</text>
+</svg>
+<figcaption><b>C · Spotlight</b> (Daily Double, Final round, Let's Make a Deal). Duplicate the scene per player, or keep one and change the slot number in the nameplate URL.</figcaption>
+</figure>
+
+<h2 id="sets"><small>Look</small>Sets &amp; artwork to prepare</h2>
+<div class="cols">
+  <div><h4>Background</h4><p>A 1920×1080 image or seamless looping video (Media Source, Loop checked). Keep the center darker so the board reads on top.</p></div>
+  <div><h4>Podiums &amp; frames</h4><p>Transparent PNGs sized to the player blocks. Place them between the camera and the nameplate so the nameplate lands on the podium face.</p></div>
+  <div><h4>Logo &amp; title</h4><p>Show logo PNG for Starting Soon and Winner scenes. The board's Title screen already uses the title from your Excel file.</p></div>
+  <div><h4>Colors</h4><p>Set the show's accent in Excel (<code>Accent Color</code>) or the host panel. Deeper changes: edit the variables at the top of <code>public/theme.css</code>.</p></div>
+  <div><h4>Sounds &amp; music</h4><p>Drop <code>buzz.mp3</code>, <code>correct.mp3</code>, <code>wrong.mp3</code>… into <code>media/sounds</code> to replace the built-in beeps. Use royalty-free music on stream.</p></div>
+  <div><h4>Images for questions</h4><p>Put pictures in <code>media/</code> and type the file name in the Image column of Price, Deal or Trivia sheets.</p></div>
+</div>
+<div class="callout">Keep your show's art original — use your own show name, colors and logo rather than the TV shows' trademarks, especially if you stream publicly.</div>
+
+<h2 id="shows"><small>Formats</small>Per-show notes</h2>
+<div class="cols">
+  <div><h4>Jeopardy-style</h4><ul><li>Click a value → clue shows; press <kbd>A</kbd> to open buzzers.</li><li>Correct/Wrong use the clue value; wrong re-opens buzzers for the others.</li><li>Daily Double: type the wager in the stake box, then Show clue.</li><li>Final: Answers card → Number for wagers, then Text for answers.</li></ul></div>
+  <div><h4>Family Feud-style</h4><ul><li>Face-off with buzzers, then Reveal answers — points go to the pot with the round multiplier.</li><li><kbd>X</kbd> = strike (big X on stream).</li><li>Award pot → team.</li></ul></div>
+  <div><h4>Wheel-style</h4><ul><li>Spin sets the stake to the wedge value.</li><li>Click a letter; the award row pays count × stake.</li><li>Hide the wheel to show the board, Solve to reveal.</li></ul></div>
+  <div><h4>Price-style</h4><ul><li>Open bids → players type on phones.</li><li>Reveal marks the closest bid without going over.</li><li>Use Spotlight scene for the winner.</li></ul></div>
+  <div><h4>Let's Make a Deal-style</h4><ul><li>Select the player's door (glows), show the cash offer, open doors for the reveal.</li><li>Zonk doors play the zonk sound.</li></ul></div>
+  <div><h4>Trivia / anything else</h4><ul><li>Buzz-in or everyone picks A–D on their phone.</li><li>Auto-score awards points to every correct pick.</li><li>Covers Fast Money, polls and custom formats.</li></ul></div>
+  <div><h4>Millionaire-style</h4><ul><li>Spotlight layout (C) with the contestant large; the board shows the ladder on the right.</li><li>Ask the Audience: other players vote A–D on phones, results appear as bars.</li><li>Phone a Friend starts a 30-second timer on the Alerts overlay.</li></ul></div>
+  <div><h4>Weakest Link-style</h4><ul><li>Layout A or B; chain and bank sit on the left of the board.</li><li>Host keys C / W / B during a round.</li><li>Vote on phones, then eliminate — their nameplate stays, so hide that source in OBS.</li></ul></div>
+  <div><h4>Deal or No Deal-style</h4><ul><li>Board fills the canvas: money columns left and right, cases in the middle.</li><li>Put the contestant cam small in a corner, or cut to Spotlight for each banker call.</li></ul></div>
+  <div><h4>Plinko-style</h4><ul><li>The board draws on the left two-thirds of the canvas with a total panel on the right — put the contestant cam under the total panel.</li><li>Earn chips with Trivia or Price questions first.</li></ul></div>
+  <div><h4>Name That Tune-style</h4><ul><li>Clips play through the <b>SFX</b> browser source. To let Discord players hear OBS audio, share it into the call (virtual cable) or choose "OBS + phones" so clips also play on their phones.</li><li>Buzzing in stops the music automatically.</li></ul></div>
+  <div><h4>Pyramid / Password-style</h4><ul><li>Needs teams. The clue-giver's phone shows the secret word with Got it / Pass — keep that phone off camera.</li><li>Use Layout B with each team's two players side by side.</li></ul></div>
+  <div><h4>Newlywed / Couples-style</h4><ul><li>Needs teams (pairs). Answers stay hidden until you reveal each team.</li><li>Layout B works well: partners stacked in the same column.</li></ul></div>
+  <div><h4>Mind Meld-style</h4><ul><li>Teams of two type a word that connects their two words; 5 / 3 / 1 points by try.</li><li>Team cards show each pair's current words, tries left and the reveal.</li></ul></div>
+</div>
+<div class="cols">
+  <div><h4>Casino mini-games</h4><ul><li>Load a Casino file, switch the board to Game. Players bet their points on their phones via "Enter the casino".</li><li>The Board shows latest play, live bets and profit leaderboard — use it full screen with the Scores strip hidden, and player cams small along an edge.</li><li>Big wins (10× by default) trigger a banner and the win sound.</li></ul></div>
+</div>
+<div class="callout info"><b>Team games</b> (Newlywed, Mind Meld, Pyramid, Password) use the host panel's <b>Teams</b> card. Auto-pair follows player order, so order players to match your camera layout first.</div>
+
+<h2 id="checklist"><small>Before you go live</small>Show-day checklist</h2>
+<ul class="check">
+  <li>Start Booty Buddy, confirm the public player link printed, post it in Discord.</li>
+  <li>Switch to the Join link screen; wait for every player's green dot in the host panel.</li>
+  <li>Reorder players (⋯ → ▲▼) so slots match camera positions.</li>
+  <li>Have each player press BUZZ once while buzzers are open; check the nameplates glow in OBS.</li>
+  <li>Load the game file, click through one clue/answer, then Reset board progress.</li>
+  <li>Check Discord crops or VDO.Ninja feeds, audio meters for mic, Discord and SFX.</li>
+  <li>Reset all scores, set the Title screen, start recording/streaming.</li>
+</ul>
+
+<h2 id="trouble"><small>Fixes</small>Troubleshooting</h2>
+<div class="scroll"><table>
+  <tr><th>Symptom</th><th>Fix</th></tr>
+  <tr><td>Overlay is blank in OBS</td><td>Is the server window still open? Right-click the source → Refresh. Check the URL uses the port in <code>data/config.json</code> (default 3000).</td></tr>
+  <tr><td>No public player link</td><td>cloudflared isn't installed or not found. Install it, reopen the start script. Players on the same Wi-Fi can use the network link shown in the host panel.</td></tr>
+  <tr><td>"Port is busy"</td><td>Booty Buddy is already running in another window, or change <code>port</code> in <code>data/config.json</code> and update your OBS URLs.</td></tr>
+  <tr><td>Host panel says host key needed</td><td>Open the link printed in the server window, or copy <code>hostKey</code> from <code>data/config.json</code>.</td></tr>
+  <tr><td>A player can't rejoin with their name</td><td>Their old phone is still connected. ⋯ → Kick phone, then they join again.</td></tr>
+  <tr><td>No sound effects</td><td>Only one SFX source, with Control audio via OBS checked; set monitoring in Advanced Audio Properties.</td></tr>
+  <tr><td>Excel file won't load</td><td>The error names the missing sheet or column. Keep sheet names and header row from the templates. Close the file in Excel before reloading.</td></tr>
+  <tr><td>Crops jump around</td><td>Discord re-laid out the grid. Turn off non-video participants, keep cameras on, or switch to VDO.Ninja.</td></tr>
+</table></div>
+</main>
+</div>

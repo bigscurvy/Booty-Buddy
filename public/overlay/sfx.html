@@ -1,0 +1,67 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Sound Effects</title>
+<!-- Add ONCE in OBS as a Browser Source (any size, e.g. 100x100) with "Control audio via OBS" checked.
+     Custom sounds: drop files named buzz.mp3, correct.mp3, wrong.mp3, ding.mp3, strike.mp3, reveal.mp3, dailydouble.mp3,
+     win.mp3, zonk.mp3, timeup.mp3, spin.mp3, armed.mp3, click.mp3, buzzer.mp3 into media/sounds/ and they replace the built-in beeps.
+     Add ?volume=0.5 to scale, or ?test=1 to show test buttons when opened in a normal browser. -->
+<style>body{background:transparent;font-family:sans-serif;color:#fff}button{margin:4px;font-size:16px}</style>
+</head><body>
+<div id="test"></div>
+<script src="/shared.js"></script>
+<script>
+const VOL = +(GS.qs.get('volume') || 0.8);
+let ctx; const A = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
+let custom = new Set();
+fetch('/api/sounds').then(r => r.json()).then(list => custom = new Set(list)).catch(() => {});
+
+function tone(freq, start, dur, type = 'sine', gain = .3, endFreq) {
+  const c = A(), o = c.createOscillator(), g = c.createGain(), t = c.currentTime + start;
+  o.type = type; o.frequency.setValueAtTime(freq, t); if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain * VOL, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + .05);
+}
+const SYN = {
+  buzz: () => { tone(880, 0, .12, 'square', .25); tone(1320, .12, .35, 'square', .25); },
+  armed: () => tone(660, 0, .12, 'triangle', .2),
+  correct: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .08, .3, 'triangle', .3)),
+  wrong: () => { tone(160, 0, .6, 'sawtooth', .3); tone(150, 0, .6, 'square', .15); },
+  strike: () => { tone(110, 0, .8, 'sawtooth', .35); tone(117, 0, .8, 'square', .25); },
+  ding: d => { const n = Math.min(d?.count || 1, 8); for (let i = 0; i < n; i++) { tone(1568, i * .35, 1.2, 'sine', .35); tone(2349, i * .35, .8, 'sine', .12); } },
+  reveal: () => { tone(400, 0, .4, 'sine', .2, 1200); tone(1200, .25, .5, 'triangle', .15); },
+  dailydouble: () => { for (let i = 0; i < 6; i++) tone(300 + i * 150, i * .07, .5, 'sawtooth', .12, 2000); },
+  win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * .12, i === 5 ? .9 : .2, 'square', .18)),
+  zonk: () => [392, 370, 349, 294].forEach((f, i) => tone(f, i * .4, i === 3 ? 1.2 : .4, 'sawtooth', .2, i === 3 ? 260 : null)),
+  timeup: () => { tone(220, 0, 1.2, 'sawtooth', .3); tone(223, 0, 1.2, 'square', .2); },
+  'timer-start': () => tone(990, 0, .08, 'sine', .15),
+  spin: () => { let t = 0, gap = .04; while (t < 5.8) { tone(1800, t, .03, 'square', .08); t += gap; gap *= 1.045; } },
+  click: () => tone(1200, 0, .05, 'square', .15),
+  buzzer: () => { tone(140, 0, .45, 'sawtooth', .28); tone(147, 0, .45, 'square', .15); },
+  'score-down': () => tone(300, 0, .12, 'sine', .1),
+  'score-up': () => tone(1320, 0, .1, 'sine', .12),
+  submitted: () => tone(1500, 0, .05, 'sine', .08),
+  'input-open': () => { tone(700, 0, .1, 'triangle', .2); tone(1050, .1, .2, 'triangle', .2); },
+};
+function play(name, data) {
+  for (const ext of ['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac', 'opus']) if (custom.has(`${name}.${ext}`)) { const a = new Audio(`/media/sounds/${name}.${ext}`); a.volume = VOL; a.play().catch(() => {}); return; }
+  if (SYN[name]) { A().resume(); SYN[name](data); }
+}
+let lastSeq = 0;
+// Name That Tune clips (played here unless the host chose "phones only")
+let tuneAudio = null, tuneStop = null;
+function tunePlay(c) {
+  tuneStopNow();
+  const a = new Audio(c.src); a.volume = VOL; tuneAudio = a;
+  const go = () => { try { a.currentTime = c.start || 0; } catch {} a.play().catch(() => {}); };
+  if (a.readyState >= 1) go(); else a.addEventListener('loadedmetadata', go, { once: true });
+  tuneStop = setTimeout(tuneStopNow, (c.seconds || 10) * 1000);
+}
+function tuneStopNow() { clearTimeout(tuneStop); if (tuneAudio) { tuneAudio.pause(); tuneAudio = null; } }
+GS.connect({ onFx: f => {
+  if (f.seq <= lastSeq) return; lastSeq = f.seq;
+  if (Date.now() - f.t > 3000) return;
+  if (f.name === 'tune-play') { if (f.data.playOn !== 'phones') tunePlay(f.data); return; }
+  if (f.name === 'tune-stop') { tuneStopNow(); return; }
+  play(f.name, f.data);
+} });
+if (GS.qs.get('test')) Object.keys(SYN).forEach(n => document.getElementById('test').append(GS.h('button', { onclick: () => play(n, { count: 3 }) }, n)));
+</script></body></html>

@@ -1,0 +1,25 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Lower Third</title>
+<link rel="stylesheet" href="/theme.css">
+<!-- OBS Browser Source 1920x1080 -->
+<style>
+#lt{position:absolute;left:80px;bottom:90px;display:flex;align-items:stretch;transform:translateX(calc(-100% - 260px));opacity:0;visibility:hidden;transition:transform .6s cubic-bezier(.2,.9,.2,1),opacity .35s,visibility 0s .6s}
+#lt.show{transform:none;opacity:1;visibility:visible;transition:transform .6s cubic-bezier(.2,.9,.2,1),opacity .2s,visibility 0s}
+#lt .bar{width:22px;background:var(--accent);border-radius:8px 0 0 8px}
+#lt .body{background:linear-gradient(90deg,var(--panel),var(--panel-2));padding:18px 50px 18px 30px;border-radius:0 12px 12px 0;box-shadow:var(--shadow)}
+#t{font-family:var(--display);font-size:72px;line-height:1.05;text-transform:uppercase}
+#st{font-size:36px;color:var(--muted);font-weight:600}
+</style></head>
+<body class="overlay">
+<div id="lt"><div class="bar"></div><div class="body"><div id="t"></div><div id="st"></div></div></div>
+<script src="/shared.js"></script>
+<script>
+GS.lay('lowerThird', '0 100%', document.getElementById('lt'));
+GS.connect({ onState: s => {
+  GS.applyTheme(s);
+  const lt = GS.demo && !(s.lowerThird.visible && s.lowerThird.title) ? { visible: true, title: s.players[0]?.name || 'Player name', subtitle: 'Lower third sample' } : s.lowerThird;
+  document.getElementById('t').textContent = lt.title; document.getElementById('st').textContent = lt.subtitle;
+  document.getElementById('st').style.display = lt.subtitle ? '' : 'none';
+  document.getElementById('lt').classList.toggle('show', !!(lt.visible && (lt.title || lt.subtitle)));
+}});
+</script></body></html>

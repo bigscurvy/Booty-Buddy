@@ -1,0 +1,77 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Alerts Overlay</title>
+<link rel="stylesheet" href="/theme.css">
+<!-- OBS Browser Source 1920x1080. Shows: buzz-in banner, countdown timer, right/wrong flashes, Feud strikes, "lock in answers" banner.
+     Options: ?timer=topright|topleft|center|off -->
+<style>
+#buzz{position:absolute;left:50%;top:80px;transform:translateX(-50%);padding:18px 70px;font-family:var(--display);font-size:90px;white-space:nowrap;border-color:var(--c);display:none}
+#buzz.show{display:block;animation:pop .45s}
+#buzz small{display:block;font-family:var(--body);font-size:30px;font-weight:600;color:var(--muted);text-align:center;letter-spacing:.2em}
+#timer{position:absolute;width:220px;height:220px}
+#timer.topright{right:40px;top:40px}#timer.topleft{left:40px;top:40px}#timer.center{left:850px;top:430px}#timer.off{display:none}
+#timer svg{width:100%;height:100%;transform:rotate(-90deg)}
+#timer .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:100px;text-shadow:0 4px 0 #000}
+#timer.low .num{color:var(--bad)}
+#flash{position:absolute;inset:0;pointer-events:none;opacity:0}
+#flash.good{background:radial-gradient(transparent 40%,#2ee59d99)}#flash.bad{background:radial-gradient(transparent 40%,#ff4d6d99)}
+#flash.go{animation:fl .9s}
+@keyframes fl{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+#x{position:absolute;inset:0;display:none;align-items:center;justify-content:center;gap:40px}
+#x.show{display:flex}
+#x span{font-family:var(--display);font-size:520px;color:var(--bad);-webkit-text-stroke:14px #fff;text-shadow:0 0 60px #f00;animation:pop .3s both}
+#banner{position:absolute;left:50%;bottom:260px;transform:translateX(-50%);padding:16px 60px;font-size:60px;font-weight:800;display:none}
+#banner.show{display:block;animation:pop .45s}
+#mark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:420px;display:none}
+#mark.show{display:block;animation:pop .35s}
+</style></head>
+<body class="overlay">
+<div id="flash"></div>
+<div id="buzz" class="panel"><small>BUZZED IN</small><span id="bname"></span></div>
+<div id="timer" class="topright hidden"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#000a" stroke="#fff2" stroke-width="10"/><circle id="ring" cx="50" cy="50" r="44" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="0"/></svg><div class="num" id="tnum"></div></div>
+<div id="x"></div>
+<div id="mark"></div>
+<div id="banner" class="panel"></div>
+<script src="/shared.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+$('timer').className = (GS.qs.get('timer') || 'topright') + ' hidden';
+GS.lay('buzz', '50% 0', $('buzz')); GS.lay('timer', { topleft: '0 0', center: '50% 50%' }[GS.qs.get('timer')] || '100% 0', $('timer')); GS.lay('banner', '50% 100%', $('banner'));
+let S = null, lastSeq = 0;
+GS.connect({
+  onState: s => {
+    S = s; GS.applyTheme(s);
+    const leader = GS.buzzLeader(s);
+    const showBuzz = (s.buzz.status === 'won' && leader) || GS.demo;
+    $('buzz').classList.toggle('show', !!showBuzz);
+    if (showBuzz) { const who = leader || s.players[0] || { name: 'PLAYER', color: '#ffc233' }; $('bname').textContent = who.name; $('buzz').style.setProperty('--c', who.color); $('buzz').style.borderColor = who.color; }
+    const b = $('banner');
+    const open = (s.input.open && !s.input.closed) || GS.demo;
+    b.classList.toggle('show', open); if (open) b.textContent = `Lock in your answers! (${s.input.submitted.length}/${s.players.length})`;
+  },
+  onFx: f => {
+    if (f.seq <= lastSeq) return; lastSeq = f.seq;
+    if (Date.now() - f.t > 3000) return;
+    if (f.name === 'buzz') { $('buzz').classList.remove('show'); void $('buzz').offsetWidth; }
+    if (f.name === 'correct' || f.name === 'wrong') {
+      flash(f.name === 'correct' ? 'good' : 'bad');
+      const m = $('mark'); m.textContent = f.name === 'correct' ? '✔' : '✖'; m.style.color = f.name === 'correct' ? 'var(--good)' : 'var(--bad)';
+      m.classList.remove('show'); void m.offsetWidth; m.classList.add('show'); clearTimeout(m._t); m._t = setTimeout(() => m.classList.remove('show'), 1200);
+    }
+    if (f.name === 'strike') {
+      const x = $('x'); x.replaceChildren(...Array.from({ length: f.data.count || 1 }, (_, i) => GS.h('span', { style: `animation-delay:${i * .12}s` }, 'X')));
+      x.classList.add('show'); flash('bad'); clearTimeout(x._t); x._t = setTimeout(() => x.classList.remove('show'), 1600);
+    }
+  },
+});
+function flash(kind) { const f = $('flash'); f.className = kind; void f.offsetWidth; f.className = kind + ' go'; }
+setInterval(() => {
+  if (!S) return;
+  const t = S.timer, el = $('timer');
+  const remain = t.running ? Math.max(0, (t.endsAt - Date.now()) / 1000) : t.remaining;
+  const visible = GS.demo || t.running || (t.remaining === 0 && t.endsAt && Date.now() - t.endsAt < 3000);
+  el.classList.toggle('hidden', !visible);
+  $('tnum').textContent = Math.ceil(remain);
+  $('ring').style.strokeDashoffset = 276.5 * (1 - remain / (t.duration || 1));
+  el.classList.toggle('low', remain <= 5);
+}, 100);
+</script></body></html>

@@ -1,0 +1,1095 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Host Panel — Booty Buddy</title>
+<style>
+:root{--bg:#0d1020;--card:#171b31;--card2:#20264a;--line:#2e3563;--text:#e9ecff;--muted:#8e96c7;--accent:#ffc233;--good:#2ecc71;--bad:#ff5566;--blue:#4d8dff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.35 'Segoe UI',-apple-system,Helvetica,Arial,sans-serif}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;background:#090b18;border-bottom:1px solid var(--line)}
+header h1{font-size:17px;margin:0 10px 0 0}
+#conn{width:10px;height:10px;border-radius:50%;background:var(--bad)}#conn.on{background:var(--good)}
+.grid{display:grid;grid-template-columns:minmax(330px,1fr) minmax(460px,1.6fr) minmax(320px,1fr);gap:12px;padding:12px;align-items:start}
+@media (max-width:1200px){.grid{grid-template-columns:1fr 1fr}.grid>.col:nth-child(2){grid-column:1/-1;order:-1}}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.card{position:relative}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;padding-right:26px}
+.card .fold{position:absolute;right:8px;top:8px;width:22px;height:22px;line-height:1;padding:0;background:transparent;border:0;color:var(--muted);font-size:14px;cursor:pointer;border-radius:6px}
+.card .fold:hover{background:var(--card2);color:#fff}
+.card.collapsed{padding-bottom:8px}
+.card.collapsed > *:not(h2):not(.fold){display:none}
+.card.collapsed h2{margin:0}
+body.editing .card{cursor:grab;border-style:dashed;border-color:var(--blue)}
+body.editing .card::after{content:'drag to move';position:absolute;right:34px;top:10px;font-size:10px;color:var(--blue);letter-spacing:.06em}
+body.editing .card.dragging{opacity:.4}
+body.editing .col{outline:2px dashed var(--line);outline-offset:6px;min-height:80px}
+.editbar{display:flex;gap:6px;align-items:center}
+#healthbar{display:none;margin:8px 14px 0;padding:10px 14px;border-radius:10px;background:#5a1420;border:1px solid var(--bad);color:#ffc9d2;font-size:13px}
+button{font:inherit;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--blue)}button:disabled{opacity:.35;cursor:default}
+button.pri{background:var(--accent);color:#111;border-color:var(--accent);font-weight:700}
+button.good{background:#1d6b41;border-color:var(--good)}button.bad{background:#7a2233;border-color:var(--bad)}
+button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+button.big{padding:10px 16px;font-size:16px;font-weight:700}
+input,select,textarea{font:inherit;background:#0b0e1d;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-width:0}
+input[type=color]{padding:0;width:30px;height:30px;border:none;background:none}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.row+.row{margin-top:8px}
+.grow{flex:1}
+.muted{color:var(--muted)}.small{font-size:12px}
+kbd{background:#000;border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:11px;color:var(--muted)}
+.status{font-size:20px;font-weight:800;padding:8px 12px;border-radius:8px;background:#0b0e1d;text-align:center;margin-bottom:8px}
+.status.armed{background:#11442b;color:#6dffb0}.status.won{background:#4d3a00;color:var(--accent)}
+.plist .p{display:grid;grid-template-columns:18px 30px 1fr 90px auto;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.plist .p .on{width:8px;height:8px;border-radius:50%;background:#555}.plist .p .on.y{background:var(--good)}
+.plist .p input.nm{width:100%}.plist .p input.sc{width:90px;text-align:right;font-weight:700}
+.order div{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:6px;margin-bottom:4px;background:#0b0e1d}
+.order div.lead{outline:2px solid var(--accent)}.order div.ex{opacity:.4;text-decoration:line-through}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+.jgrid{display:grid;gap:4px}
+.jgrid .cat{font-weight:700;font-size:12px;text-align:center;padding:4px;background:#12195a;border-radius:6px;display:flex;align-items:center;justify-content:center;min-height:40px}
+.jgrid button{background:#1a2a9a;color:var(--accent);font-weight:800;font-size:16px;padding:10px 2px}
+.jgrid button.used{background:#0b0e1d;color:#444}.jgrid button.dd{box-shadow:inset 0 -3px 0 #ff5566}
+.qa{background:#0b0e1d;border-radius:8px;padding:10px;margin:8px 0}
+.qa .q{font-size:17px;font-weight:600}.qa .a{margin-top:6px;color:var(--good);font-weight:700;font-size:16px}
+.answers .ans{display:flex;align-items:center;gap:6px;padding:5px 0;border-top:1px solid var(--line)}
+.letters{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
+.letters button{padding:8px 0;font-weight:800}.letters button.vowel{background:#3b2a66}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#000;border:1px solid var(--line);padding:10px 16px;border-radius:10px;z-index:99;display:none;max-width:90vw}
+.toast.err{border-color:var(--bad);color:#ffb3bf}
+.links input{width:100%;font-size:12px}
+.resp{display:flex;align-items:center;gap:6px;padding:5px 0;border-top:1px solid var(--line)}
+.resp .v{flex:1;font-weight:700;word-break:break-word}.resp.win{background:#123d27}
+details summary{cursor:pointer;color:var(--muted);margin:4px 0}
+.pill{padding:2px 8px;border-radius:99px;background:var(--card2);font-size:12px}
+.timer{font-size:28px;font-weight:800;min-width:60px;text-align:center}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px 4px 2px 8px;border-radius:99px;background:var(--card2);font-size:12px}
+.chip button{padding:0 6px;border:0;background:none;color:var(--muted)}
+.team{padding:8px 0;border-top:1px solid var(--line)}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px}
+.cgrid button{padding:8px 2px;font-weight:800}.cgrid button.mine{background:var(--accent);color:#111}.cgrid button.op{background:#0b0e1d;color:#666;font-weight:400;font-size:12px}
+.lz{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}.lz button{text-align:left;white-space:normal}
+.lz button.ok{outline:2px solid var(--good)}
+.big-row button{flex:1;padding:14px;font-size:18px;font-weight:800}
+.wlist span{display:inline-block;margin:2px;padding:2px 8px;border-radius:6px;background:#0b0e1d}.wlist span.cur{background:var(--accent);color:#111}.wlist span.got{background:#1d6b41}
+.ros{background:#0b0e1d;border-radius:8px;padding:8px 10px;margin-top:8px}
+.rosrow{display:flex;align-items:center;gap:8px;padding:5px 6px;border-top:1px solid var(--line);border-radius:6px}
+.rosrow.cur{background:#1c2a5e;outline:1px solid var(--blue)}.rosrow .n{width:20px;font-weight:800;color:var(--muted)}
+.warn{margin-top:8px;padding:8px 10px;border-radius:8px;background:#4d3a00;color:#ffe08a;font-size:12px}
+.addon{background:#0b0e1d;border:1px dashed var(--line);border-radius:8px;padding:8px 10px;margin-top:8px}
+.tsw{display:inline-flex;flex-direction:column;align-items:stretch;gap:4px;padding:5px;font-size:11px;width:92px;white-space:normal;text-align:center;line-height:1.1}
+.tsw .bar{height:22px;border-radius:5px;border:1px solid #0008}.tsw.on{outline:2px solid var(--accent)}
+.tcols{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:4px 8px;margin-top:8px}
+.tcol{display:flex;align-items:center;gap:6px;font-size:12px}
+.tgrid2{display:grid;grid-template-columns:auto 1fr;gap:6px 8px;align-items:center;margin-top:8px;font-size:12px}
+.tgrid2 select,.tgrid2 input[type=range]{width:100%}
+#themePrevBox{display:none;position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:8px;border:1px solid var(--line);margin-bottom:8px;background:repeating-conic-gradient(#2a2f45 0 25%,#1b1f33 0 50%) 0 0/24px 24px}
+#themePrevBox iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;pointer-events:none}
+.layflex{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+#layStage{position:relative;flex:1 1 620px;max-width:1280px;aspect-ratio:16/9;overflow:hidden;border-radius:8px;border:1px solid var(--line);background:repeating-conic-gradient(#2a2f45 0 25%,#1b1f33 0 50%) 0 0/24px 24px;user-select:none}
+#layStage iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;pointer-events:none;background:transparent}
+#layBoxes{position:absolute;inset:0;z-index:5}
+.lbox{position:absolute;border:2px dashed var(--c);border-radius:4px;cursor:move;touch-action:none;box-sizing:border-box}
+.lbox:hover{background:#ffffff14}
+.lbox .tag{position:absolute;left:-2px;top:-2px;background:var(--c);color:#111;font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px 0 4px 0;white-space:nowrap;cursor:move}
+.lbox .rs{position:absolute;right:-2px;bottom:-2px;width:16px;height:16px;background:var(--c);border-radius:4px 0 4px 0;cursor:nwse-resize}
+.lbox.board{pointer-events:none;border-style:dotted}.lbox.board .tag,.lbox.board .rs{pointer-events:auto}
+.lbox.off{opacity:.45}
+#layList{flex:0 1 460px;min-width:340px}
+.lbox.feed{background:#ff8a3d2e center/cover no-repeat;border-style:solid}
+.lrow{display:grid;grid-template-columns:14px minmax(0,1fr) 64px 64px 58px 96px;gap:4px;align-items:center;padding:4px 0;border-top:1px solid var(--line);font-size:12px}
+.lrow input[type=number]{width:100%;padding:3px 4px}
+</style></head>
+<body>
+<header>
+  <span id="conn"></span><h1>🎬 Host Panel</h1>
+  <span class="muted">Screen:</span>
+  <span id="screens" class="row"></span>
+  <span class="grow"></span>
+  <span id="note" class="muted small"></span>
+  <span class="small muted"><kbd>A</kbd> arm <kbd>R</kbd> reset <kbd>C</kbd> correct <kbd>W</kbd> wrong <kbd>T</kbd> timer <kbd>X</kbd> strike</span>
+  <button id="layBtn" title="Move, resize or hide the pieces of the overlays, with a live preview">🖼 Layout editor</button>
+  <span class="editbar"><button id="editBtn" title="Drag cards between columns">✥ Edit layout</button><button id="resetLayout" style="display:none">Reset layout</button></span>
+</header>
+<div id="healthbar"></div>
+<div id="stalebar" style="display:none;margin:8px 14px 0;padding:10px 14px;border-radius:10px;background:#4d3a00;border:1px solid var(--accent);color:#ffe9a8;font-size:13px"></div>
+<div id="nokey" class="card" style="margin:20px;display:none">
+  <h2>Host key needed</h2>
+  <p>Open the host link printed in the server window (it ends with <code>?key=…</code>), or paste the key from <code>data/config.json</code>:</p>
+  <div class="row"><input id="keyInput" placeholder="host key"><button class="pri" onclick="GS.store.set('gs-host-key',keyInput.value.trim());location.reload()">Save</button></div>
+</div>
+<div id="boot" class="card" style="margin:20px">
+  <h2>Connecting to the Booty Buddy server…</h2>
+  <p id="bootMsg" class="muted">If this stays here, make sure the server window is still open, then reload this page.</p>
+</div>
+<div id="layEd" class="card" style="margin:12px 12px 0;display:none"><h2>Layout editor <span class="small muted">where each overlay piece sits on the 1920×1080 stream</span></h2>
+  <div class="layflex"><div id="layStage"><div id="layBoxes"></div></div><div id="layList"></div></div></div>
+<div class="grid" id="app" style="display:none">
+  <div class="col">
+    <div class="card" data-card="buzzers"><h2>Buzzers <span id="stakeBox" class="row"></span></h2><div id="buzz"></div></div>
+    <div class="card" data-card="timer"><h2>Timer</h2><div id="timer"></div></div>
+    <div class="card" data-card="players"><h2>Players <span class="small muted">slot # = OBS nameplate</span></h2><div id="players"></div></div>
+    <div class="card" data-card="teams"><h2>Teams <span class="small muted">Newlywed · Mind Meld · Pyramid</span></h2><div id="teams"></div></div>
+    <div class="card" data-card="log"><h2>Score log</h2><div id="log"></div></div>
+  </div>
+  <div class="col">
+    <div class="card" data-card="loader"><h2>Game file</h2><div id="loader"></div></div>
+    <div class="card" data-card="game"><h2 id="gameTitle">Game controls</h2><div id="game"></div></div>
+  </div>
+  <div class="col">
+    <div class="card" data-card="input"><h2>Answers / Bids / Wagers <span class="small muted">typed on phones</span></h2><div id="input"></div></div>
+    <div class="card" data-card="join"><h2>Player join link</h2><div id="join"></div></div>
+    <div class="card" data-card="lt"><h2>Lower third</h2><div id="lt"></div></div>
+    <div class="card" data-card="obs"><h2>OBS scenes <span class="small muted">optional</span></h2><div id="obs"></div></div>
+    <div class="card" data-card="sounds"><h2>Sound board</h2><div id="sounds"></div></div>
+    <div class="card" data-card="theme"><h2>Theme <span class="small muted">look of every overlay</span></h2><div id="themePrevBox"></div><div id="theme"></div></div>
+    <div class="card" data-card="settings"><h2>Show &amp; settings</h2><div id="settings"></div></div>
+    <div class="card" data-card="links"><h2>OBS browser source URLs</h2><div id="links" class="links"></div></div>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+<script>window.addEventListener('error', e => { const b = document.getElementById('bootMsg'); if (b) b.textContent = 'Panel error: ' + e.message + ' (line ' + e.lineno + ')'; });</script>
+<script src="/qr.js"></script>
+<script src="/shared.js"></script>
+<script>
+const { h, host, money } = GS;
+let S = null;
+const $ = id => document.getElementById(id);
+const toast = (msg, err) => { const t = $('toast'); t.textContent = msg; t.className = 'toast' + (err ? ' err' : ''); t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', err ? 5000 : 2200); };
+const act = (a, d) => host(a, d).catch(e => { toast(e.message, true); throw e; });
+const game = (name, d = {}) => act('game', { name, ...d });
+const btn = (label, onclick, cls = '', extra = {}) => h('button', { class: cls, onclick, ...extra }, label);
+const P = id => S.players.find(p => p.id === id);
+
+// ---- section renderer: rebuild only when data changed and user isn't typing in it
+const sigs = {}, pending = {};
+function section(id, sig, build) {
+  const el = $(id); const s = JSON.stringify(sig);
+  if (sigs[id] === s) return;
+  if (el.contains(document.activeElement) && document.activeElement.matches('input,textarea,select')) { pending[id] = () => section(id, sig, build); return; }
+  sigs[id] = s; el.replaceChildren(...[].concat(build()).filter(Boolean));
+}
+document.addEventListener('focusout', () => setTimeout(() => { for (const k of Object.keys(pending)) { const f = pending[k]; delete pending[k]; delete sigs[k]; } if (S) render(); }, 0));
+
+// ---------------------------------------------------------------- layout: collapse + drag to rearrange
+const LAYOUT_KEY = 'gs-host-layout';
+const cards = () => [...document.querySelectorAll('.card[data-card]')];
+const cols = () => [...document.querySelectorAll('#app .col')];
+function loadLayout() {
+  let L = {}; try { L = JSON.parse(GS.store.get(LAYOUT_KEY) || '{}'); } catch {}
+  if (L.columns) {
+    const byId = Object.fromEntries(cards().map(c => [c.dataset.card, c]));
+    L.columns.forEach((ids, i) => { const col = cols()[i]; if (!col) return; ids.forEach(id => { if (byId[id]) col.append(byId[id]); }); });
+  }
+  for (const c of cards()) c.classList.toggle('collapsed', !!(L.collapsed || {})[c.dataset.card]);
+}
+function saveLayout() {
+  GS.store.set(LAYOUT_KEY, JSON.stringify({
+    columns: cols().map(col => [...col.querySelectorAll('.card[data-card]')].map(c => c.dataset.card)),
+    collapsed: Object.fromEntries(cards().map(c => [c.dataset.card, c.classList.contains('collapsed')])),
+  }));
+}
+function setupLayout() {
+  for (const card of cards()) {
+    if (card.querySelector('.fold')) continue;
+    const b = h('button', { class: 'fold', title: 'Collapse / expand' }, '▾');
+    b.onclick = e => { e.stopPropagation(); card.classList.toggle('collapsed'); b.textContent = card.classList.contains('collapsed') ? '▸' : '▾'; saveLayout(); };
+    card.append(b);
+    card.addEventListener('dragstart', e => { if (!document.body.classList.contains('editing')) return e.preventDefault(); dragged = card; card.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', card.dataset.card); } catch {} });
+    card.addEventListener('dragend', () => { card.classList.remove('dragging'); dragged = null; saveLayout(); });
+  }
+  for (const card of cards()) card.querySelector('.fold').textContent = card.classList.contains('collapsed') ? '▸' : '▾';
+  for (const col of cols()) {
+    if (col.dataset.drop) continue; col.dataset.drop = '1';
+    col.addEventListener('dragover', e => {
+      if (!dragged) return; e.preventDefault();
+      const after = [...col.querySelectorAll('.card[data-card]:not(.dragging)')].find(c => e.clientY < c.getBoundingClientRect().top + c.offsetHeight / 2);
+      if (after) col.insertBefore(dragged, after); else col.append(dragged);
+    });
+    col.addEventListener('drop', e => e.preventDefault());
+  }
+}
+let dragged = null;
+$('editBtn').onclick = () => {
+  const on = document.body.classList.toggle('editing');
+  cards().forEach(c => c.draggable = on);
+  $('editBtn').classList.toggle('on', on); $('editBtn').textContent = on ? '✓ Done' : '✥ Edit layout';
+  $('resetLayout').style.display = on ? '' : 'none';
+  if (!on) saveLayout();
+};
+$('resetLayout').onclick = () => { GS.store.set(LAYOUT_KEY, ''); location.reload(); };
+$('layBtn').onclick = () => layToggle(!layOpen);
+new ResizeObserver(() => { layFit(); layDraw(); }).observe($('layStage'));
+if (GS.store.get('gs-lay-open')) setTimeout(() => layToggle(true), 400);
+
+// ---------------------------------------------------------------- file / version check
+fetch('/api/health', { headers: { 'X-Host-Key': GS.hostKey() } }).then(r => r.ok ? r.json() : null).then(hl => {
+  if (!hl) return;
+  window.kitHealth = hl;
+  if (hl.missing?.length) {
+    $('healthbar').style.display = 'block';
+    $('healthbar').innerHTML = `<b>These Booty Buddy files are missing or out of date:</b> ${hl.missing.join(', ')}<br>` +
+      `The server is running from <code>${hl.root}</code> — make sure you copied the update into <i>that</i> folder, then restart Booty Buddy.`;
+  }
+}).catch(() => {});
+
+if (!GS.hostKey()) { $('nokey').style.display = 'block'; $('boot').style.display = 'none'; }
+GS.connect({ role: 'host', onState: s => { S = s; $('app').style.display = 'grid'; $('nokey').style.display = 'none'; $('boot').style.display = 'none'; render(); if (!window._layoutReady) { window._layoutReady = 1; loadLayout(); setupLayout(); } }, onStatus: on => { $('conn').classList.toggle('on', on); if (!on && !S) $('bootMsg').textContent = 'Can\'t reach the server at ' + location.origin + '. Start the kit, then reload (right-click → Reload, or close and reopen this dock).'; } });
+fetch('/events?role=host&key=' + encodeURIComponent(GS.hostKey())).then(r => { if (r.status === 401) { $('nokey').style.display = 'block'; $('boot').style.display = 'none'; } else r.body?.cancel(); }).catch(() => {});
+
+function render() {
+  const s = S;
+  section('screens', [s.screen, !!s.game, !!s.lineup], () => [['title', 'Title'], ['join', 'Join link'], ['game', 'Game'], ['scores', 'Leaderboard'], ...(s.lineup ? [['lineup', 'Run of show']] : []), ['blank', 'Blank']].map(([k, l]) => btn(l, () => act('setScreen', { screen: k }), s.screen === k ? 'on' : '')));
+  $('note').textContent = s.note || '';
+  renderBuzz(s); renderTimer(s); renderPlayers(s); renderTeams(s); renderLog(s); renderLoader(s); renderGame(s); renderInput(s); renderJoin(s); renderLT(s); renderStale(s); renderTheme(s); renderLayout(s); renderSettings(s); renderLinks(s); renderSounds(); renderObs();
+}
+
+// ---------------------------------------------------------------- buzzers
+function renderBuzz(s) {
+  section('stakeBox', [s.stake], () => [h('span', { class: 'small' }, 'Points at stake'), h('input', { type: 'number', value: s.stake, style: 'width:90px', onchange: e => act('setStake', { value: +e.target.value }) })]);
+  const lead = GS.buzzLeader(s);
+  section('buzz', [s.buzz, s.players.map(p => [p.id, p.name, p.color]), s.stake], () => {
+    const st = s.buzz.status;
+    return [
+      h('div', { class: 'status ' + st }, st === 'closed' ? 'Buzzers closed' : st === 'armed' ? 'OPEN — waiting for buzz…' : `${lead ? lead.name : '—'} buzzed in!`),
+      h('div', { class: 'row' },
+        btn(h('span', {}, 'Open buzzers ', h('kbd', {}, 'A')), () => act('arm'), 'pri big'),
+        btn(h('span', {}, 'Reset ', h('kbd', {}, 'R')), () => act('clearBuzz'), 'big'),
+        st === 'armed' && btn('Lock', () => act('lockBuzz'))),
+      lead && st !== 'closed' && h('div', { class: 'row' },
+        btn(h('span', {}, `✔ Correct +${s.stake} `, h('kbd', {}, 'C')), () => act('judge', { correct: true }), 'good big grow'),
+        btn(h('span', {}, `✖ Wrong −${s.stake} `, h('kbd', {}, 'W')), () => act('judge', { correct: false }), 'bad big grow')),
+      lead && st !== 'closed' && h('div', { class: 'row small' },
+        btn('Wrong, no penalty', () => act('judge', { correct: false, value: 0 })),
+        btn('Re-open for others', () => act('rearm'))),
+      h('div', { class: 'order', style: 'margin-top:8px' }, s.buzz.order.map((o, i) => {
+        const p = P(o.pid); if (!p) return '';
+        return h('div', { class: (lead?.id === p.id && st === 'won' ? 'lead' : '') + (s.buzz.excluded.includes(p.id) ? ' ex' : '') },
+          h('b', {}, `#${i + 1}`), h('span', { class: 'sw', style: `background:${p.color}` }), h('span', { class: 'grow' }, p.name), h('span', { class: 'muted small' }, i === 0 ? `${o.ms} ms` : `+${o.ms - s.buzz.order[0].ms} ms`));
+      })),
+    ];
+  });
+}
+
+// ---------------------------------------------------------------- timer
+let timerSecs = 30;
+function renderTimer(s) {
+  section('timer', [s.timer.running, s.timer.duration, s.settings.answerSeconds], () => [
+    h('div', { class: 'row' },
+      h('span', { class: 'timer', id: 'tdisp' }, ''),
+      h('input', { type: 'number', value: s.timer.duration, style: 'width:70px', onchange: e => timerSecs = +e.target.value, id: 'tsecs' }),
+      btn(h('span', {}, 'Start ', h('kbd', {}, 'T')), () => act('timerStart', { seconds: +$('tsecs').value }), 'pri'),
+      btn('Stop', () => act('timerStop')),
+      [5, 10, 30, 60].map(n => btn(n + 's', () => act('timerStart', { seconds: n })))),
+    h('div', { class: 'row small' }, 'Auto-start answer timer when someone buzzes:',
+      h('select', { onchange: e => act('setting', { key: 'answerSeconds', value: +e.target.value }) }, [0, 5, 7, 10, 15].map(n => h('option', { value: n, selected: +s.settings.answerSeconds === n }, n ? n + ' sec' : 'off')))),
+  ]);
+}
+setInterval(() => { const d = $('tdisp'); if (!d || !S) return; const t = S.timer; d.textContent = t.running ? Math.ceil(Math.max(0, (t.endsAt - Date.now()) / 1000)) : t.remaining; d.style.color = t.running ? 'var(--accent)' : ''; }, 200);
+
+// ---------------------------------------------------------------- players
+function renderPlayers(s) {
+  section('players', [s.players.map(p => [p.id, p.name, p.color, p.score, p.slot, p.online, p.ping]), s.stake], () => {
+    const add = h('input', { placeholder: 'Add player or team name', class: 'grow', onkeydown: e => { if (e.key === 'Enter' && e.target.value.trim()) { act('addPlayer', { name: e.target.value }); e.target.value = ''; } } });
+    return [
+      h('div', { class: 'row' }, add, btn('Add', () => { if (add.value.trim()) { act('addPlayer', { name: add.value }); add.value = ''; } })),
+      h('div', { class: 'plist' }, s.players.map((p, i) => h('div', { class: 'p' },
+        h('span', { class: 'on' + (p.online ? ' y' : ''), title: p.online ? 'buzzer connected' : 'buzzer not connected' }),
+        h('input', { type: 'color', value: p.color, onchange: e => act('setColor', { id: p.id, color: e.target.value }) }),
+        h('div', {}, h('input', { class: 'nm', value: p.name, onchange: e => act('renamePlayer', { id: p.id, name: e.target.value }) }),
+          h('div', { class: 'small muted' }, `Slot ${p.slot}`, p.ping != null ? h('span', { style: `margin-left:6px;color:${p.ping > 300 ? 'var(--bad)' : p.ping > 150 ? '#d9a441' : 'var(--good)'}` }, `${p.ping} ms`) : '')),
+        h('input', { class: 'sc', type: 'number', value: p.score, onchange: e => act('setScore', { id: p.id, score: +e.target.value }) }),
+        h('div', { class: 'row', style: 'gap:3px' },
+          btn('+', () => act('addScore', { id: p.id, delta: s.stake }), 'good', { title: `+${s.stake}` }),
+          btn('−', () => act('addScore', { id: p.id, delta: -s.stake }), 'bad', { title: `−${s.stake}` }),
+          h('details', {}, h('summary', {}, '⋯'), h('div', { class: 'row', style: 'gap:3px' },
+            btn('▲', () => act('movePlayer', { id: p.id, dir: -1 }), '', { disabled: i === 0 }),
+            btn('▼', () => act('movePlayer', { id: p.id, dir: 1 }), '', { disabled: i === s.players.length - 1 }),
+            btn('Kick phone', () => act('kickToken', { id: p.id }), '', { title: 'Disconnect this buzzer so someone else can claim the name' }),
+            btn('Remove', () => { if (confirm(`Remove ${p.name}?`)) act('removePlayer', { id: p.id }); }, 'bad'))))))),
+      s.players.length ? '' : h('p', { class: 'muted' }, 'Players appear here when they join from the buzzer link, or add them yourself. Teams work too.'),
+    ];
+  });
+}
+function renderLog(s) {
+  section('log', [s.log], () => [
+    h('div', { class: 'row' }, btn('Undo last', () => act('undo'), '', { disabled: !s.log.length }), btn('Reset all scores', () => { if (confirm('Reset every score to 0?')) act('resetScores'); }, 'bad')),
+    h('div', { class: 'small', style: 'margin-top:8px;max-height:160px;overflow:auto' }, [...s.log].reverse().map(l => h('div', {}, h('b', { style: `color:${l.delta > 0 ? 'var(--good)' : 'var(--bad)'}` }, (l.delta > 0 ? '+' : '') + l.delta), ` ${l.name} `, h('span', { class: 'muted' }, l.reason)))),
+  ]);
+}
+
+// ---------------------------------------------------------------- game loader
+function renderLoader(s) {
+  section('loader', [s.games, s.showFolders, s.file, s.game?.type, s.lineup, s.lineupHost, s.mediaWarnings], () => {
+    const L = s.lineup, LH = s.lineupHost, current = LH ? LH.source : s.file;
+    const sel = h('select', { class: 'grow' }, (s.showFolders || []).map(f => h('option', { value: f, selected: f === current }, `📁 ${f}  (show folder)`)), s.games.map(g => h('option', { value: g, selected: g === current }, g)));
+    const file = h('input', { type: 'file', accept: '.xlsx', class: 'grow' });
+    const go = (action, d) => act(action, d).then(() => toast('Scores carried over. The stream shows the title card — click Game when you\'re ready.'));
+    return [
+      h('div', { class: 'row' }, sel, btn('Load', () => act('loadGame', { file: sel.value }).then(r => toast(r?.games ? `Loaded show "${r.show}" — ${r.games} games` : 'Loaded ' + sel.value)), 'pri'),
+        s.game && btn('Reload after editing', () => act('reloadGame').then(() => toast('Reloaded — board progress kept')), '', { title: 'Re-read the Excel file(s) (save them first)' })),
+      h('div', { class: 'row' }, file, h('label', { class: 'small' }, h('input', { type: 'checkbox', id: 'saveCopy' }), ' save copy to games folder'),
+        btn('Upload', async () => {
+          const f = file.files[0]; if (!f) return toast('Pick an .xlsx file first', true);
+          const r = await fetch(`/api/import?name=${encodeURIComponent(f.name)}&save=${$('saveCopy').checked ? 1 : 0}`, { method: 'POST', headers: { 'X-Host-Key': GS.hostKey() }, body: f });
+          const j = await r.json(); r.ok ? toast(`Loaded ${j.title}`) : toast(j.error, true);
+        })),
+      L && h('div', { class: 'ros' },
+        h('div', { class: 'row' }, h('b', {}, `🎬 ${L.title}`), h('span', { class: 'pill' }, `Game ${L.index + 1} of ${L.items.length}`), h('span', { class: 'grow' }),
+          btn('◀ Previous game', () => go('lineupPrev'), '', { disabled: L.index <= 0 }), btn('Next game ▶', () => go('lineupNext'), 'pri', { disabled: L.index >= L.items.length - 1 })),
+        h('div', { style: 'margin-top:6px' }, L.items.map((it, i) => h('div', { class: 'rosrow' + (i === L.index ? ' cur' : '') },
+          h('span', { class: 'n' }, i + 1), h('span', { class: 'grow' }, h('b', {}, it.title), h('span', { class: 'small muted' }, `  ${it.label}${LH?.items[i]?.resetScores ? ' · resets scores' : ''}`)),
+          it.visited && i !== L.index ? h('span', { class: 'small muted', title: 'Already played — its board progress is saved' }, '✓ played') : '',
+          i === L.index ? h('span', { class: 'pill', style: 'background:var(--blue);color:#fff' }, 'ON NOW') : btn('Go', () => go('lineupGo', { index: i }))))),
+        LH?.items[L.index]?.notes ? h('div', { class: 'small', style: 'margin-top:6px;color:#ffe08a' }, '📝 ' + LH.items[L.index].notes) : ''),
+      s.mediaWarnings?.length ? h('div', { class: 'warn' }, `⚠ Named in the Excel file but not found in the media folder: ${s.mediaWarnings.join(', ')}`) : '',
+      s.game && h('div', { class: 'row small muted' }, `${s.game.label} · ${s.game.title}`, h('span', { class: 'grow' }), btn('Reset board progress', () => { if (confirm('Reset board progress (used clues, revealed answers) for this game?')) act('resetGameView'); }), btn(L ? 'Unload show' : 'Unload', () => { if (!L || confirm('Unload the whole show? Scores stay.')) act('unloadGame'); })),
+      !s.game && h('p', { class: 'small muted' }, 'A file with a "Lineup" sheet, or a folder of game files, loads as a whole show: several games in order with scores carried through. See Show-Night-Template.'),
+    ];
+  });
+}
+
+// ---------------------------------------------------------------- teams
+function renderTeams(s) {
+  section('teams', [s.teams, s.players.map(p => [p.id, p.name, p.color])], () => {
+    const inTeam = new Set(s.teams.flatMap(t => t.members));
+    return [
+      h('div', { class: 'row' }, btn('Auto-pair players (2s)', () => act('autoTeams', { size: 2 }), 'pri'), btn('Teams of 3', () => act('autoTeams', { size: 3 })), btn('+ Empty team', () => act('addTeam', {}))),
+      ...s.teams.map(t => h('div', { class: 'team' },
+        h('div', { class: 'row' }, h('input', { class: 'grow', value: t.name, onchange: e => act('updateTeam', { id: t.id, name: e.target.value }) }), btn('✕', () => act('removeTeam', { id: t.id }), 'bad', { title: 'Delete team' })),
+        h('div', { class: 'row', style: 'margin-top:4px' }, t.members.map(m => h('span', { class: 'chip' }, P(m)?.name || '?', btn('×', () => act('updateTeam', { id: t.id, members: t.members.filter(x => x !== m) })))),
+          h('select', { onchange: e => { if (e.target.value) act('updateTeam', { id: t.id, members: [...t.members, e.target.value] }); } }, h('option', { value: '' }, '+ add player'),
+            s.players.filter(p => !t.members.includes(p.id)).map(p => h('option', { value: p.id }, p.name + (inTeam.has(p.id) ? ' (move)' : ''))))))),
+      s.teams.length ? '' : h('p', { class: 'small muted' }, 'Pair players for Newlywed, Mind Meld and Pyramid. Player order in the list decides auto-pairing.'),
+    ];
+  });
+}
+const playerSelect = (value, onchange, label = 'Contestant…', list = S.players) => h('select', { onchange: e => e.target.value && onchange(e.target.value) }, h('option', { value: '' }, label), list.map(p => h('option', { value: p.id, selected: p.id === value }, p.name)));
+const noTeams = () => h('div', { class: 'row' }, h('span', { class: 'pill', style: 'background:#5a3b00' }, 'Make teams first'), btn('Auto-pair players', () => act('autoTeams', { size: 2 }), 'pri'));
+const fmtMoney = a => a < 1 && a > 0 ? '$' + a.toFixed(2) : '$' + Number(a).toLocaleString();
+
+// ---------------------------------------------------------------- game controls
+function awardRow(amount, label = 'Award') {
+  if (!S.players.length) return '';
+  return h('div', { class: 'row small' }, h('span', { class: 'muted' }, `${label} ${money(amount)} →`), S.players.map(p => btn(p.name, () => act('addScore', { id: p.id, delta: amount, reason: label }), '', { style: `border-color:${p.color}` })));
+}
+function renderGame(s) {
+  $('gameTitle').textContent = s.game ? `${s.game.label} controls` : 'Game controls';
+  if (!s.game) return section('game', ['none'], () => h('p', { class: 'muted' }, 'Load a game file above. Templates are in the games folder. Buzzers, scores and timers work without a game too.'));
+  section('game', [s.game.type, s.view, s.gameData, s.stake, s.players.map(p => [p.id, p.name, p.color]), s.input.winners, s.input.responses, s.input.open, s.teams, s.screen, s.game.view, s.addonData, s.addonView, s.game.addons], () => {
+    const out = GC[s.game.type](s.gameData, s.view, s);
+    out.push(...addonControls(s));
+    if (s.screen !== 'game') out.unshift(h('div', { class: 'row' }, h('span', { class: 'pill', style: 'background:#5a3b00' }, 'Overlay is not on the Game screen'), btn('Show game', () => act('setScreen', { screen: 'game' }), 'pri')));
+    return out;
+  });
+}
+let lastWheelCount = null;
+const GC = {
+  custom(d, v, s) {
+    const out = [], c = d.cards[v.i];
+    if (!d.cards.length) return [h('p', { class: 'small muted' }, 'Blank stage. Run it with the add-ons below plus buzzers, timer, teams and phone answers. Add a "Cards" sheet (Title, Text, Answer, Points, Image) to put prompts on screen.')];
+    out.push(h('div', { class: 'row' }, btn('◀', () => game('setCard', { i: v.i - 1 }), '', { disabled: v.i === 0 }),
+      h('select', { class: 'grow', onchange: e => game('setCard', { i: +e.target.value }) }, d.cards.map((x, i) => h('option', { value: i, selected: i === v.i }, `${i + 1}. ${(x.title || x.text).slice(0, 60)}`))),
+      btn('Next ▶', () => { game('setCard', { i: v.i + 1 }); act('clearBuzz'); act('hideInput'); }, '', { disabled: v.i >= d.cards.length - 1 })));
+    out.push(h('div', { class: 'qa' }, h('div', { class: 'muted' }, c.title + (c.points ? ` · ${c.points} pts` : '')), h('div', { class: 'q' }, c.text), c.answer && h('div', { class: 'a' }, c.answer)));
+    out.push(h('div', { class: 'row' }, btn(v.shown ? 'Hide card' : 'Show card', () => game('toggleCard'), v.shown ? 'on' : 'pri'), c.answer && btn(v.answer ? 'Hide answer' : 'Show answer on stream', () => game('toggleAnswer'), v.answer ? 'on' : ''),
+      btn('Open buzzers', () => act('arm'), 'pri'), btn('Everyone types an answer', () => act('openInput', { prompt: c.text || c.title, kind: 'text' }))));
+    return out;
+  },
+  jeopardy(d, v, s) {
+    const r = d.rounds[v.round]; const out = [];
+    out.push(h('div', { class: 'row' }, d.rounds.map((rd, i) => btn(rd.name, () => act('game', { name: 'setRound', round: i }), v.round === i && !v.stage.startsWith('final') ? 'on' : '')), d.final && btn('Final', () => game('finalCategory'), v.stage.startsWith('final') ? 'on' : '')));
+    if (v.stage.startsWith('final') && d.final) {
+      out.push(h('div', { class: 'qa' }, h('div', { class: 'muted' }, `FINAL — ${d.final.category}`), h('div', { class: 'q' }, d.final.clue), h('div', { class: 'a' }, d.final.answer)),
+        h('div', { class: 'row' }, btn('1. Show category', () => game('finalCategory'), v.stage === 'final-category' ? 'on' : ''), btn('Collect wagers', () => act('openInput', { prompt: 'Final wager (number)', kind: 'number' })),
+          btn('2. Show clue', () => game('finalClue'), v.stage === 'final-clue' ? 'on' : ''), btn('Collect answers', () => act('openInput', { prompt: 'Final answer', kind: 'text' })),
+          btn('3. Show answer', () => game('finalAnswer'), v.stage === 'final-answer' ? 'on' : ''), btn('Back to board', () => game('backToBoard'))),
+        h('p', { class: 'small muted' }, 'Tip: open wagers, "Reveal" in the Answers card, note them, then collect answers and use + / − in Players with the stake set to each wager.'));
+      return out;
+    }
+    const cols = r.categories.length, rows = Math.max(...r.categories.map(c => c.clues.length));
+    const g = h('div', { class: 'jgrid', style: `grid-template-columns:repeat(${cols},1fr)` });
+    r.categories.forEach(c => g.append(h('div', { class: 'cat' }, c.name)));
+    for (let qi = 0; qi < rows; qi++) r.categories.forEach((c, ci) => {
+      const q = c.clues[qi]; if (!q) return g.append(h('div'));
+      const used = v.used[`${v.round}-${ci}-${qi}`];
+      g.append(h('button', { class: (used ? 'used' : '') + (q.dd ? ' dd' : ''), title: `${q.clue}\n→ ${q.answer}${q.dd ? '\n(DAILY DOUBLE)' : ''}\nShift-click to un-mark`, onclick: e => e.shiftKey ? game('unuse', { c: ci, q: qi }) : game('select', { c: ci, q: qi }) }, money(q.value)));
+    });
+    out.push(g);
+    if (v.cur) {
+      const c = r.categories[v.cur.c], q = c.clues[v.cur.q];
+      out.push(h('div', { class: 'qa' }, h('div', { class: 'muted' }, `${c.name} — ${money(q.value)} ${q.dd ? '· DAILY DOUBLE' : ''}`), h('div', { class: 'q' }, q.clue), h('div', { class: 'a' }, q.answer)));
+      if (v.stage === 'dailydouble') out.push(h('div', { class: 'row' }, 'Wager:', h('input', { type: 'number', value: s.stake, style: 'width:100px', onchange: e => act('setStake', { value: +e.target.value }) }), btn('Show clue', () => game('showClue'), 'pri'), h('span', { class: 'small muted' }, 'Pick the player with Correct/Wrong below the buzzers or +/− in Players (no buzz needed)')));
+      out.push(h('div', { class: 'row' }, v.stage !== 'dailydouble' && btn('Open buzzers', () => act('arm'), 'pri'), btn('Show answer', () => game('showAnswer'), v.stage === 'answer' ? 'on' : ''), btn('Back to board', () => { game('backToBoard'); act('clearBuzz'); })));
+    } else out.push(h('p', { class: 'small muted' }, 'Click a value to put the clue on screen. Hover to peek at the clue & answer.'));
+    return out;
+  },
+  feud(d, v, s) {
+    const r = d.rounds[v.round]; const out = [];
+    out.push(h('div', { class: 'row' }, d.rounds.map((rd, i) => btn(`Round ${rd.id}`, () => game('setRound', { round: i }), v.round === i ? 'on' : ''))));
+    out.push(h('div', { class: 'qa' }, h('div', { class: 'q' }, r.question), h('div', { class: 'muted small' }, `Multiplier ×${r.multiplier}`)));
+    out.push(h('div', { class: 'answers' }, r.answers.map((a, i) => h('div', { class: 'ans' },
+      h('b', {}, i + 1), h('span', { class: 'grow' }, a.text), h('b', {}, a.points),
+      v.revealed[i] ? btn('Hide', () => game('hide', { i })) : [btn('Reveal', () => game('reveal', { i }), 'pri'), btn('No pts', () => game('reveal', { i, noPoints: true }), '', { title: 'Reveal without adding to pot (end of round)' })]))));
+    out.push(h('div', { class: 'row', style: 'margin-top:8px' }, h('span', { style: 'font-size:22px;font-weight:800' }, `Pot: ${v.pot}`), h('span', { class: 'grow' }),
+      btn(h('span', {}, `Strike ✖ (${v.strikes}) `, h('kbd', {}, 'X')), () => game('strike'), 'bad big'), btn('Clear strikes', () => game('clearStrikes')),
+      btn(v.showQuestion ? 'Hide question' : 'Show question', () => game('toggleQuestion')), btn('Reveal rest', () => game('revealAllNoPoints'))));
+    out.push(h('div', { class: 'row small' }, h('span', { class: 'muted' }, 'Award pot to →'), s.players.map(p => btn(p.name, () => game('awardPot', { playerId: p.id }), 'good', { style: `border-color:${p.color}` }))));
+    out.push(h('p', { class: 'small muted' }, 'Face-off: open buzzers, two players buzz. Use players as teams (e.g. "Smith Family").'));
+    return out;
+  },
+  wheel(d, v, s) {
+    const p = d.puzzles[v.puzzle]; const out = [];
+    out.push(h('div', { class: 'row' }, 'Puzzle', h('select', { onchange: e => game('setPuzzle', { puzzle: +e.target.value }) }, d.puzzles.map((pz, i) => h('option', { value: i, selected: i === v.puzzle }, `${i + 1}. ${pz.category}`)))));
+    out.push(h('div', { class: 'qa' }, h('div', { class: 'muted' }, p.category), h('div', { class: 'a', style: 'font-size:22px;letter-spacing:.08em' }, p.puzzle)));
+    const L = h('div', { class: 'letters' });
+    for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
+      const cnt = [...p.puzzle].filter(c => c === ch).length;
+      L.append(btn(ch, async e => { if (v.guessed.includes(ch)) { if (e.shiftKey) game('unguess', { letter: ch }); return; } const r = await game('guess', { letter: ch }); lastWheelCount = { letter: ch, count: r?.count ?? cnt }; render(); }, ('AEIOU'.includes(ch) ? 'vowel' : '') + (v.guessed.includes(ch) ? '' : ''), { disabled: v.guessed.includes(ch) && false, style: v.guessed.includes(ch) ? 'opacity:.3' : '', title: `${cnt} in puzzle` }));
+    }
+    out.push(L);
+    if (lastWheelCount && v.guessed.includes(lastWheelCount.letter)) out.push(h('div', { class: 'row', style: 'margin-top:6px' }, h('b', {}, `${lastWheelCount.letter}: ${lastWheelCount.count} found`), awardRow(lastWheelCount.count * s.stake, `${lastWheelCount.count} × ${s.stake}`)));
+    out.push(h('div', { class: 'row', style: 'margin-top:8px' }, btn('🎡 Spin wheel', () => game('spin'), 'pri big'), btn(v.showWheel ? 'Hide wheel' : 'Show wheel', () => game('toggleWheel')), btn('Solve / reveal', () => game('solve'), 'good'),
+      h('span', { class: 'small muted' }, 'Spin sets the stake to the wedge value. Shift-click a used letter to un-use it.')));
+    out.push(h('div', { class: 'row small' }, 'Vowel cost:', btn('−250 from buzz leader', () => { const l = GS.buzzLeader(s); l ? act('addScore', { id: l.id, delta: -250, reason: 'Vowel' }) : toast('No buzz leader — use −/+ in Players', true); })));
+    return out;
+  },
+  price(d, v, s) {
+    const it = d.items[v.item]; const out = [];
+    out.push(h('div', { class: 'row' }, 'Item', h('select', { onchange: e => game('setItem', { item: +e.target.value }) }, d.items.map((x, i) => h('option', { value: i, selected: i === v.item }, `${i + 1}. ${x.name}`)))));
+    out.push(h('div', { class: 'qa' }, h('div', { class: 'q' }, it.name), h('div', { class: 'muted' }, it.description), h('div', { class: 'a' }, `Actual price: $${it.price.toLocaleString()}`), it.image && h('div', { class: 'small muted' }, 'Image: ' + it.image)));
+    out.push(h('div', { class: 'row' }, btn('1. Open bids on phones', () => game('openBids'), 'pri big'), btn('Close bids', () => act('closeInput')), btn('2. Reveal price + winner', () => game('reveal').then(r => toast(r?.winners?.length ? 'Winner: ' + r.winners.map(id => P(id)?.name).join(', ') : 'Everyone went over!')), 'good big')));
+    if (s.input.winners.length) out.push(awardRow(s.stake, 'Award winner(s)'));
+    out.push(h('p', { class: 'small muted' }, 'Bids appear in the Answers card. Set "Points at stake" to what a win is worth.'));
+    return out;
+  },
+  deal(d, v, s) {
+    const dl = d.deals[v.deal]; const out = [];
+    out.push(h('div', { class: 'row' }, 'Deal', h('select', { onchange: e => game('setDeal', { deal: +e.target.value }) }, d.deals.map((x, i) => h('option', { value: i, selected: i === v.deal }, `${x.id}. ${x.title}`)))));
+    out.push(h('div', { class: 'qa' }, h('div', { class: 'q' }, dl.title), h('div', { class: 'muted' }, dl.prompt)));
+    out.push(h('div', { class: 'answers' }, dl.doors.map((dr, i) => h('div', { class: 'ans' }, h('b', { class: 'grow' }, dr.label), h('span', { class: 'grow', style: dr.zonk ? 'color:var(--bad)' : 'color:var(--good)' }, `${dr.prize}${dr.zonk ? ' (ZONK)' : ` $${dr.value}`}`),
+      btn(v.selected === i ? 'Selected' : 'Select', () => game('select', { i }), v.selected === i ? 'on' : ''),
+      v.opened[i] ? btn('Close', () => game('close', { i })) : btn('Open', () => game('open', { i }), 'pri'),
+      dr.value > 0 && btn(`Award $${dr.value}`, () => { const target = GS.buzzLeader(s) || (s.players.length === 1 ? s.players[0] : null); target ? act('addScore', { id: target.id, delta: dr.value, reason: dr.prize }) : setStakeAndHint(dr.value); })))));
+    out.push(h('div', { class: 'row', style: 'margin-top:8px' }, dl.cashOffer ? btn(v.offerShown ? 'Hide cash offer' : `Show cash offer $${dl.cashOffer}`, () => game('toggleOffer'), 'pri') : '',
+      dl.cashOffer ? awardRow(dl.cashOffer, 'Take the cash') : ''));
+    out.push(h('p', { class: 'small muted' }, 'Award buttons go to the buzz leader; otherwise the stake is set so you can use + in Players.'));
+    return out;
+  },
+  trivia(d, v, s) {
+    const q = d.questions[v.q]; const out = []; const sm = stakeMode(s), keepSet = sm === 'points', keepShow = !!sm;
+    out.push(h('div', { class: 'row' }, btn('◀', () => game('setQuestion', { q: Math.max(0, v.q - 1), keepStake: keepSet }), '', { disabled: v.q === 0 }),
+      h('select', { class: 'grow', onchange: e => game('setQuestion', { q: +e.target.value, keepStake: keepSet }) }, d.questions.map((x, i) => h('option', { value: i, selected: i === v.q }, `${(v.asked || []).includes(i) ? '✓ ' : ''}${i + 1}. ${x.category ? x.category + ': ' : ''}${x.question.slice(0, 60)}`))),
+      btn('Next ▶', () => { game('setQuestion', { q: Math.min(d.questions.length - 1, v.q + 1), keepStake: keepSet }); act('clearBuzz'); act('hideInput'); }, '', { disabled: v.q >= d.questions.length - 1 })));
+    out.push(h('div', { class: 'qa' }, h('div', { class: 'muted' }, `${q.category || 'Question'} · ${q.points} pts`), h('div', { class: 'q' }, q.question), q.choices.length ? h('div', { class: 'small' }, q.choices.map((c, i) => `${'ABCD'[i]}) ${c}`).join('   ')) : '', h('div', { class: 'a' }, q.answer)));
+    out.push(h('div', { class: 'row' }, btn('Show category only', () => game('setQuestion', { q: v.q, keepStake: keepShow }), v.stage === 'hidden' ? 'on' : ''), btn('Show question', () => game('showQuestion', { keepStake: keepShow }), v.stage === 'question' ? 'on' : 'pri'), btn('Show answer', () => game('showAnswer'), v.stage === 'answer' ? 'on' : '')));
+    out.push(h('div', { class: 'row' }, h('span', { class: 'muted small' }, 'Play style:'), btn('Buzz-in', () => act('arm')),
+      btn(q.choices.length ? 'Everyone picks A–D' : 'Everyone types', () => game('openChoices')),
+      btn('Auto-score typed/picked answers', () => game('awardCorrect').then(r => toast(`${r?.winners?.length || 0} correct`)), 'good')));
+    return out;
+  },
+  casino(d, v, s) {
+    const pv = s.game.view; const out = [];
+    const G = { roulette: 'Roulette', blackjack: 'Blackjack', craps: 'Craps', mines: 'Mines', flip: 'Coin Flip', slots: 'Slots' };
+    out.push(h('div', { class: 'row big-row' },
+      btn(v.open ? '🟢 Casino OPEN — click to close' : '🔴 Casino CLOSED — click to open', () => game('setOpen', { open: !v.open }), v.open ? 'good' : 'bad'),
+      btn('Refund unfinished bets', () => { if (confirm('Return the stake for every hand/mines/flip still in progress and any craps line bets?')) game('refundOpen').then(r => toast(`Refunded ${r?.refunded || 0}`)); })));
+    out.push(h('div', { class: 'row' }, h('span', { class: 'small muted' }, 'Games:'), Object.entries(d.games).filter(([, g]) => g.enabled).map(([k]) => btn(G[k], () => game('toggleGame', { game: k }), v.disabled.includes(k) ? '' : 'on', { title: 'Click to close/open this game' }))));
+    const hl = v.highlight && P(v.highlight);
+    out.push(h('div', { class: 'row', style: 'background:#0b0e1d;border-radius:8px;padding:8px 10px' }, h('span', { class: 'small muted' }, 'Stream shows:'),
+      hl ? [h('b', { style: 'color:var(--good)' }, `👁 ${hl.name}'s table, live`), btn('Back to leaderboard', () => game('highlight', { pid: null }), 'pri')] : h('b', {}, 'Casino leaderboard'),
+      h('span', { class: 'grow' }), !hl && h('label', { class: 'small row' }, h('input', { type: 'checkbox', checked: !!v.showFeed, onchange: e => game('setFeed', { on: e.target.checked }) }), 'also show the live bets feed')));
+    const mn = h('input', { type: 'number', placeholder: `min ${d.minBet}`, value: v.minOverride ?? '', style: 'width:100px' });
+    const mx = h('input', { type: 'number', placeholder: `max ${d.maxBet}`, value: v.maxOverride ?? '', style: 'width:110px' });
+    out.push(h('div', { class: 'row' }, h('span', { class: 'small muted' }, 'Bet limits for every game:'), mn, mx, btn('Apply', () => game('setLimits', { min: +mn.value || null, max: +mx.value || null })),
+      h('span', { class: 'small muted' }, `House edge ${d.houseEdge}% · max payout ${d.maxPayout.toLocaleString()} · big win ≥ ${d.bigWin}×`)));
+    const rows = s.players.map(p => ({ p, st: v.stats[p.id], ses: v.sessions[p.id] || {} }));
+    out.push(h('table', { style: 'width:100%;border-collapse:collapse;margin-top:8px;font-size:13px' },
+      h('tr', {}, ['Player', 'Score', 'Wagered', 'Profit', 'Rounds', 'Best', 'Playing', 'On stream'].map(x => h('th', { style: 'text-align:left;color:var(--muted);padding:4px' }, x))),
+      rows.map(({ p, st, ses }) => h('tr', { style: 'border-top:1px solid var(--line)' },
+        h('td', { style: 'padding:4px' }, h('span', { class: 'sw', style: `background:${p.color};margin-right:6px` }), p.name), h('td', {}, p.score.toLocaleString()), h('td', {}, st ? st.wagered.toLocaleString() : '—'),
+        h('td', { style: `color:${st && st.won - st.wagered >= 0 ? 'var(--good)' : 'var(--bad)'}` }, st ? (st.won - st.wagered > 0 ? '+' : '') + (st.won - st.wagered).toLocaleString() : '—'),
+        h('td', {}, st?.rounds ?? 0), h('td', {}, st ? `${st.best}×` : '—'),
+        h('td', { class: 'small muted' }, [ses.bj?.active && `blackjack ${ses.bj.bet}`, ses.mines?.active && `mines ${ses.mines.bet}`, ses.flip?.active && `flip ${ses.flip.bet}`, ses.craps?.point && `craps point ${ses.craps.point}`].filter(Boolean).join(', ') || (ses.lastGame ? `last: ${G[ses.lastGame]}` : '')),
+        h('td', {}, btn(v.highlight === p.id ? '👁 Following' : 'Follow', () => game('highlight', { pid: v.highlight === p.id ? null : p.id }), v.highlight === p.id ? 'on' : '', { title: 'Show this player\'s hands and rolls on the Board overlay as they happen' }))))));
+    out.push(h('div', { class: 'row', style: 'margin-top:8px' }, btn('Reset casino stats & feed', () => { if (confirm('Clear the live feed and casino stats? Scores stay as they are.')) game('resetStats'); }),
+      h('span', { class: 'small muted' }, 'Click Follow to put a single player’s table on stream as they play; otherwise the stream shows the leaderboard. Players tap “Enter the casino” on their buzzer page (or open /casino). Bets come out of their score; nobody can bet more than they have. Casino results show in the score log as one line per round.')));
+    return out;
+  },
+  millionaire(d, v, s) {
+    const pv = s.game.view; const out = [];
+    const q = v.cur != null ? d.questions[v.cur] : null;
+    const ansIdx = q ? (/^[A-D]$/i.test(q.answer.trim()) ? 'ABCD'.indexOf(q.answer.trim().toUpperCase()) : q.choices.findIndex(c => c.toLowerCase() === q.answer.trim().toLowerCase())) : -1;
+    out.push(h('div', { class: 'row' }, playerSelect(v.contestant, pid => game('setContestant', { pid })), h('span', { class: 'pill' }, `Q${v.level + 1} for ${fmtMoney(d.ladder[v.level].value)}`), h('span', { class: 'small muted' }, `Banked ${fmtMoney(pv.banked)} · guaranteed ${fmtMoney(pv.guaranteed)}`)));
+    if (q) {
+      out.push(h('div', { class: 'qa' }, h('div', { class: 'q' }, q.question)),
+        h('div', { class: 'lz' }, q.choices.map((c, i) => btn(`${'ABCD'[i]}: ${c}`, () => game('lock', { i }), (v.locked === i ? 'on' : '') + (i === ansIdx ? ' ok' : ''), { disabled: v.removed.includes(i) || !!v.result, title: 'Lock in as final answer' }))),
+        h('div', { class: 'small muted' }, `Answer: ${'ABCD'[ansIdx]} (green outline). Click a choice when the contestant says "final answer".`));
+    }
+    out.push(h('div', { class: 'row big-row' },
+      btn(q ? 'Next question ▶' : 'First question ▶', () => game('nextQuestion'), 'pri', { disabled: v.finished || (q && v.result !== 'correct') }),
+      q && btn(`Show choice ${Math.min(v.shown + 1, 4)}`, () => game('showChoice'), '', { disabled: v.shown >= 4 }),
+      q && btn('Show all', () => game('showAllChoices'), '', { disabled: v.shown >= 4 }),
+      q && btn('Reveal answer', () => game('reveal'), 'good', { disabled: v.locked == null || !!v.result })));
+    out.push(h('div', { class: 'row' }, h('span', { class: 'muted small' }, 'Lifelines:'),
+      btn('50:50', () => game('fifty'), '', { disabled: !v.lifelines.fifty || !q }),
+      btn('Ask the audience', () => game('audience'), '', { disabled: !v.lifelines.audience || !q }),
+      !v.lifelines.audience && !v.audience && s.input.open ? btn(`Show audience results (${Object.keys(s.input.responses).length})`, () => game('audienceShow'), 'pri') : '',
+      btn('Phone a friend (30s)', () => game('phone', { seconds: 30 }), '', { disabled: !v.lifelines.phone || !q })));
+    out.push(h('div', { class: 'row' }, btn('Walk away', () => { if (confirm('Walk away with the banked amount?')) game('walkAway'); }, '', { disabled: v.finished }),
+      v.finished ? btn(`Award ${fmtMoney(pv.winnings || 0)} to score`, () => game('award'), 'good') : '', btn('Reset ladder', () => game('resetLadder'))));
+    return out;
+  },
+  weakest(d, v, s) {
+    const pv = s.game.view; const out = []; const q = d.questions[v.q % d.questions.length];
+    const act = s.players.filter(p => !v.out.includes(p.id));
+    out.push(h('div', { class: 'row' }, h('span', { class: 'pill' }, `Round ${v.round + 1}/${d.rounds.length} · ${pv.seconds}s`), h('span', { class: 'pill' }, `Chain ${v.chain ? d.chain[v.chain - 1] : 0}`), h('span', { class: 'pill' }, `Bank ${v.bank}`), h('span', { class: 'pill' }, `Fund ${v.total}`)));
+    if (!v.running) out.push(h('div', { class: 'row big-row' }, btn(`▶ Start round ${v.round + 1}`, () => game('startRound'), 'pri', { disabled: !act.length })));
+    if (v.running) {
+      out.push(h('div', { class: 'qa' }, h('div', { class: 'muted' }, `Question for ${P(v.turn)?.name || '?'}`), h('div', { class: 'q' }, q.question), h('div', { class: 'a' }, q.answer)),
+        h('div', { class: 'row big-row' }, btn('✔ Correct (C)', () => game('correct'), 'good'), btn('✖ Wrong (W)', () => game('wrong'), 'bad'), btn('💰 BANK (B)', () => game('bank'), 'pri', { disabled: !v.chain })),
+        h('div', { class: 'row' }, btn('Skip question', () => game('skipQuestion')), btn(v.showQuestion ? 'Hide question on stream' : 'Show question on stream', () => game('toggleQuestion')),
+          h('span', { class: 'small muted' }, 'Turn:'), playerSelect(v.turn, pid => game('setTurn', { pid }), 'Set turn…', act), btn('End round', () => game('endRound'), 'bad')));
+    }
+    if (v.ended || (!v.running && v.round > 0)) {
+      const tally = {}; Object.values(s.input.responses).forEach(n => tally[n] = (tally[n] || 0) + 1);
+      out.push(h('div', { class: 'row' }, btn('Open vote on phones', () => game('openVote'), 'pri'), h('span', { class: 'small muted' }, 'Reveal votes in the Answers card, then eliminate:')),
+        h('div', { class: 'row' }, act.map(p => btn(`Vote off ${p.name}${tally[p.name] ? ` (${tally[p.name]})` : ''}`, () => { if (confirm(`Eliminate ${p.name}?`)) game('eliminate', { pid: p.id }); }, p.id === pv.weakest ? 'bad' : ''))));
+    }
+    if (v.out.length) out.push(h('div', { class: 'row small' }, h('span', { class: 'muted' }, 'Out:'), v.out.map(id => btn(`${P(id)?.name || '?'} ↩`, () => game('unEliminate', { pid: id }), '', { title: 'Bring back' }))));
+    if (act.length === 2 && !v.running) out.push(h('p', { class: 'small muted' }, 'Two left: play the head-to-head with Buzz-in or Trivia, then award the prize fund with + in Players.'));
+    return out;
+  },
+  dond(d, v, s) {
+    const pv = s.game.view; const out = [];
+    out.push(h('div', { class: 'row' }, playerSelect(v.contestant, pid => game('setContestant', { pid })), h('span', { class: 'pill' }, v.mine == null ? 'Click a case to give the contestant' : `Their case #${v.mine + 1}`),
+      v.mine != null && !v.finished ? h('span', { class: 'pill' }, pv.finalTwo ? 'Final two' : `Open ${v.toOpen} more`) : '',
+      btn(window.dondPeek ? 'Hide case contents' : 'Peek at case contents', () => { window.dondPeek = !window.dondPeek; delete sigs.game; render(); }, window.dondPeek ? 'on' : '')));
+    const g = h('div', { class: 'cgrid' });
+    v.contents.forEach((amt, i) => {
+      const opened = v.opened.includes(i);
+      g.append(btn(opened ? fmtMoney(amt) : window.dondPeek ? `${i + 1}·${fmtMoney(amt)}` : String(i + 1), () => v.mine == null ? game('pickMine', { i }) : game('open', { i }), (i === v.mine ? 'mine' : '') + (opened ? ' op' : ''), { disabled: opened || v.finished || (v.mine != null && (i === v.mine || v.offer != null)) }));
+    });
+    out.push(g);
+    const rem = v.contents.filter((_, i) => !v.opened.includes(i));
+    out.push(h('div', { class: 'small muted', style: 'margin:6px 0' }, `${rem.length} cases left · average ${fmtMoney(Math.round(rem.reduce((a, b) => a + b, 0) / Math.max(1, rem.length)))}`));
+    const offerIn = h('input', { type: 'number', placeholder: 'custom offer', style: 'width:130px' });
+    out.push(h('div', { class: 'row big-row' },
+      btn('📞 Call the banker', () => game('callBanker'), 'pri', { disabled: v.mine == null || v.finished || v.offer != null }),
+      v.offer != null ? [btn(`DEAL ${fmtMoney(v.offer)}`, () => game('deal'), 'good'), btn('NO DEAL', () => game('noDeal'), 'bad')] : ''));
+    out.push(h('div', { class: 'row' }, offerIn, btn('Set offer', () => game('setOffer', { amount: +offerIn.value }), '', { disabled: v.finished }),
+      v.offer != null ? btn('Let the audience vote', () => game('phoneVote')) : '',
+      pv.finalTwo ? btn('Swap cases', () => game('swap')) : '', v.mine != null && !v.finished && pv.finalTwo ? btn('Open their case', () => game('revealMine'), 'pri') : '',
+      v.finished ? btn(`Award ${fmtMoney(v.dealt ?? v.contents[v.mine])} to score`, () => game('award'), 'good') : ''));
+    if (v.offers.length) out.push(h('div', { class: 'small muted' }, 'Previous offers: ' + v.offers.map(fmtMoney).join(', ')));
+    return out;
+  },
+  plinko(d, v, s) {
+    const pv = s.game.view; const out = [];
+    out.push(h('div', { class: 'row' }, playerSelect(v.contestant, pid => game('setContestant', { pid })), h('span', { class: 'pill' }, `${pv.chipsLeft} of ${d.chips} chips left`), h('span', { class: 'pill' }, `Total ${money(v.total)}`)));
+    out.push(h('div', { class: 'small muted', style: 'margin:6px 0' }, 'Drop a chip from position:'),
+      h('div', { class: 'row' }, d.slots.map((sl, i) => btn(`${i + 1}`, () => game('drop', { pick: i }), 'pri', { title: `Above ${sl.label}`, disabled: pv.chipsLeft <= 0 }))),
+      h('div', { class: 'small muted', style: 'margin-top:6px' }, 'Slots: ' + d.slots.map(x => x.label).join(' · ')));
+    out.push(h('div', { class: 'row', style: 'margin-top:8px' }, btn(`Award ${money(v.total)} to score`, () => game('award'), 'good', { disabled: !v.total || !v.contestant }), btn('+1 chip', () => game('addChip')), btn('Reset chips & total', () => game('resetChips'))));
+    out.push(h('p', { class: 'small muted' }, 'Tip: earn chips with Trivia or Price questions first. Players can call out a position, or open an A/B/C… answer on phones.'));
+    return out;
+  },
+  tune(d, v, s) {
+    const sg = d.songs[v.song]; const out = [];
+    out.push(h('div', { class: 'row' }, btn('◀', () => game('setSong', { song: Math.max(0, v.song - 1) }), '', { disabled: v.song === 0 }),
+      h('select', { class: 'grow', onchange: e => game('setSong', { song: +e.target.value }) }, d.songs.map((x, i) => h('option', { value: i, selected: i === v.song }, `${i + 1}. ${x.title} — ${x.artist}`))),
+      btn('Next ▶', () => { game('setSong', { song: Math.min(d.songs.length - 1, v.song + 1) }); act('clearBuzz'); }, '', { disabled: v.song >= d.songs.length - 1 })));
+    out.push(h('div', { class: 'qa' }, h('div', { class: 'muted' }, `${sg.category || 'Song'} · ${sg.points} pts · file: ${sg.file || '(none!)'} · starts at ${sg.start}s`), h('div', { class: 'a' }, `${sg.title} — ${sg.artist}`)));
+    out.push(h('div', { class: 'row big-row' }, btn(v.playing ? '▶ Playing…' : `▶ Play ${sg.seconds}s clip`, () => game('play'), v.playing ? 'on' : 'pri'), btn('■ Stop', () => game('stop')), btn('Reveal song', () => game('reveal'), 'good')));
+    out.push(h('div', { class: 'row' }, h('span', { class: 'small muted' }, 'Quick clips:'), [1, 2, 3, 5, 10].map(n => btn(`${n}s`, () => game('play', { seconds: n }))), btn('Whole song', () => game('playFull')), btn('Open buzzers', () => act('arm'), 'pri')));
+    out.push(h('div', { class: 'row' }, h('span', { class: 'small muted' }, 'Play audio on:'), [['obs', 'OBS only'], ['both', 'OBS + phones'], ['phones', 'Phones only']].map(([k, l]) => btn(l, () => game('setPlayOn', { where: k }), v.playOn === k ? 'on' : '')), btn('Collect bids', () => game('collectBids'))));
+    out.push(h('p', { class: 'small muted' }, 'Buzzing in stops the music. Discord players only hear OBS audio if you share it into Discord — "OBS + phones" plays the clip on their phones too (they tap once to allow sound).'));
+    return out;
+  },
+  pyramid(d, v, s) {
+    const out = []; const pv = s.game.view;
+    if (!s.teams.length) out.push(noTeams());
+    const team = s.teams.find(t => t.id === v.team);
+    out.push(h('div', { class: 'row' }, h('select', { onchange: e => e.target.value && game('setTeam', { teamId: e.target.value }) }, h('option', { value: '' }, 'Team…'), s.teams.map(t => h('option', { value: t.id, selected: t.id === v.team }, t.name))),
+      team ? [h('span', { class: 'small muted' }, 'Clue-giver:'), playerSelect(v.giver, pid => game('setGiver', { pid }), 'Giver…', team.members.map(P).filter(Boolean))] : '',
+      h('span', { class: 'pill' }, d.password ? 'Password mode' : `${d.seconds}s rounds`)));
+    out.push(h('div', { class: 'row', style: 'margin-top:6px' }, d.categories.map((c, i) => btn(`${c.name} (${c.words.length})`, () => game('selectCategory', { i }), i === v.cat ? 'on' : '', { style: v.used.includes(i) && i !== v.cat ? 'opacity:.45' : '' }))));
+    if (v.cat != null) {
+      const c = d.categories[v.cat]; const cur = v.queue[0];
+      out.push(h('div', { class: 'qa' }, h('div', { class: 'muted' }, `${c.name} — ${v.got.length} of ${c.words.length} · ${d.password ? `worth ${v.value}` : v.running ? 'RUNNING' : v.done ? 'done' : 'ready'}`),
+        h('div', { class: 'wlist' }, c.words.map(w => h('span', { class: v.got.includes(w) ? 'got' : w === cur && !v.done ? 'cur' : '' }, w)))));
+      out.push(h('div', { class: 'row big-row' },
+        !v.running && !v.done && !d.password ? btn(`▶ Start ${d.seconds}s`, () => game('start'), 'pri') : '',
+        btn('✔ Got it (C)', () => game('correct'), 'good', { disabled: v.done || (!v.running && !d.password) }), btn('Pass ↻', () => game('pass'), '', { disabled: v.done }),
+        d.password ? btn('Wrong guess −1', () => game('wrongGuess'), 'bad') : btn('Stop', () => game('stop'), 'bad', { disabled: !v.running })));
+      if (!d.password && v.done) out.push(awardTeamRow(v.got.length * (d.pointsPerWord || 1)));
+      out.push(h('p', { class: 'small muted' }, `The clue-giver sees each word on their phone with Got it / Pass buttons.${d.password ? ' Correct awards the current value to the team.' : ''}`));
+    }
+    return out;
+  },
+  newlywed(d, v, s) {
+    const q = d.questions[v.q]; const out = [];
+    if (!s.teams.length) out.push(noTeams());
+    out.push(h('div', { class: 'row' }, btn('◀', () => game('setQuestion', { q: Math.max(0, v.q - 1) }), '', { disabled: v.q === 0 }),
+      h('select', { class: 'grow', onchange: e => game('setQuestion', { q: +e.target.value }) }, d.questions.map((x, i) => h('option', { value: i, selected: i === v.q }, `${i + 1}. ${x.question.slice(0, 70)}`))),
+      btn('Next ▶', () => game('setQuestion', { q: Math.min(d.questions.length - 1, v.q + 1) }), '', { disabled: v.q >= d.questions.length - 1 })));
+    out.push(h('div', { class: 'qa' }, h('div', { class: 'muted' }, `${q.points} pts${q.round ? ' · ' + q.round : ''}`), h('div', { class: 'q' }, q.question),
+      q.promptA || q.promptB ? h('div', { class: 'small muted' }, `Partner 1 sees: ${q.promptA || q.question} · Partner 2 sees: ${q.promptB || q.question}`) : ''));
+    out.push(h('div', { class: 'row big-row' }, btn('Show question', () => game('showQuestion'), v.stage === 'question' ? 'on' : ''), btn('Open answers on phones', () => game('openAnswers'), 'pri'), btn('Reveal all', () => game('revealAll')), btn('Award matches', () => game('award').then(r => toast(`${r?.teams || 0} team(s) scored`)), 'good')));
+    out.push(h('div', {}, s.teams.map(t => h('div', { class: 'team row' }, h('b', { style: 'min-width:120px' }, t.name),
+      h('span', { class: 'grow small' }, t.members.map(m => `${P(m)?.name || '?'}: ${s.input.responses[m] ?? '…'}`).join('  |  ')),
+      btn(v.revealed.includes(t.id) ? 'Revealed' : 'Reveal', () => game('revealTeam', { teamId: t.id }), v.revealed.includes(t.id) ? 'on' : 'pri'),
+      v.revealed.includes(t.id) ? btn(v.match[t.id] ? '✔ Match' : '✖ No match', () => game('toggleMatch', { teamId: t.id }), v.match[t.id] ? 'good' : 'bad', { title: 'Click to flip (for close spellings)' }) : ''))));
+    out.push(h('p', { class: 'small muted' }, 'Use {partner} in Prompt A / Prompt B in Excel to show each player their partner\'s name.'));
+    return out;
+  },
+  mindmeld(d, v, s) {
+    const out = []; const pv = s.game.view;
+    if (!s.teams.length) out.push(noTeams());
+    out.push(h('div', { class: 'row' }, h('span', { class: 'small muted' }, 'Starting words:'),
+      h('select', { id: 'mmRound', class: 'grow' }, d.starters.map((p, i) => h('option', { value: i, selected: i === v.round }, `${i + 1}. ${p[0]} + ${p[1]}`))),
+      h('label', { class: 'small row' }, h('input', { type: 'checkbox', id: 'mmDiff' }), 'different pair per team')));
+    out.push(h('div', { class: 'row big-row' },
+      btn('1. Start round', () => game('startRound', { round: +$('mmRound').value, different: $('mmDiff').checked }), 'pri'),
+      btn(pv.teams.some(t => t.history.length) ? '2. Next try' : '2. Open answers', () => game(v.stage === 'revealed' ? 'nextAttempt' : 'openAnswers'), '', { disabled: v.stage === 'answering' || !pv.teams.some(t => t.status === 'playing') }),
+      btn('3. Reveal', () => game('reveal'), 'good', { disabled: v.stage !== 'answering' }),
+      btn('Next round ▶', () => game('nextRound', { different: $('mmDiff')?.checked }))));
+    out.push(h('div', {}, pv.teams.map(t => {
+      const last = t.history[t.history.length - 1];
+      return h('div', { class: 'team' },
+        h('div', { class: 'row' }, h('b', { style: 'min-width:120px' }, t.name), t.words ? h('span', { class: 'pill' }, `${t.words[0]} + ${t.words[1]}`) : h('span', { class: 'muted small' }, 'not started'),
+          h('span', { class: 'pill', style: t.status === 'matched' ? 'background:#1d6b41' : t.status === 'failed' ? 'background:#7a2233' : '' }, t.status === 'matched' ? `matched +${t.points}` : t.status === 'failed' ? 'out' : `try ${t.attempt}/${d.attempts}`),
+          last && !last.match && v.stage === 'revealed' ? btn('Count as match', () => game('override', { teamId: t.id }), '', { title: 'For close spellings / same meaning' }) : ''),
+        h('div', { class: 'small', style: 'margin-top:4px' }, v.stage === 'answering' ? t.members.map(m => `${P(m)?.name || '?'}: ${s.input.responses[m] ?? '…'}`).join('  |  ')
+          : last ? `Last try: ${last.words.join(' + ')} → ${last.answers.map(x => x || '(no answer)').join(' vs ')}${last.repeat ? '  ⚠ repeated a starting word' : ''}` : ''));
+    })));
+    out.push(h('p', { class: 'small muted' }, `Points by try: ${d.points.join(' / ')}. Answers match ignoring case, spaces and a trailing "s".`));
+    return out;
+  },
+};
+function awardTeamRow(pts) { return h('div', { class: 'row small' }, h('span', { class: 'muted' }, `Award ${pts} to each member →`), btn('Award team', () => game('awardTeam', { points: pts }), 'good')); }
+function setStakeAndHint(v) { act('setStake', { value: v }); toast(`Stake set to ${v} — press + next to the player`); }
+
+// ---------------------------------------------------------------- answers/bids
+function renderInput(s) {
+  section('input', [s.input, s.players.map(p => [p.id, p.name, p.color]), s.stake], () => {
+    const inp = s.input;
+    if (!inp.open) {
+      const prompt = h('input', { placeholder: 'Prompt (e.g. "Your wager")', class: 'grow' });
+      const kind = h('select', {}, [['text', 'Text'], ['number', 'Number'], ['choice', 'A/B/C/D']].map(([k, l]) => h('option', { value: k }, l)));
+      return [h('div', { class: 'row' }, prompt, kind, btn('Open', () => act('openInput', { prompt: prompt.value, kind: kind.value }), 'pri')),
+        h('p', { class: 'small muted' }, 'Players type on their buzzer page. Use for wagers, Price bids, Final answers, Fast Money, polls.')];
+    }
+    const resp = s.players.map(p => ({ p, v: inp.responses[p.id] }));
+    return [
+      h('div', { class: 'row' }, h('b', { class: 'grow' }, `${inp.prompt || '(no prompt)'} · ${inp.kind}`), h('span', { class: 'pill' }, `${inp.submitted.length}/${s.players.length} in`)),
+      h('div', { class: 'row' }, !inp.closed && btn('Close', () => act('closeInput')), btn(inp.revealed ? 'Revealed' : 'Reveal on stream', () => act('revealInput'), inp.revealed ? 'on' : 'pri'), btn('Clear', () => act('hideInput'), 'bad')),
+      h('div', { style: 'margin-top:6px' }, resp.map(({ p, v }) => h('div', { class: 'resp' + (inp.winners.includes(p.id) ? ' win' : '') },
+        h('span', { class: 'sw', style: `background:${p.color}` }), h('span', { style: 'width:90px;overflow:hidden;text-overflow:ellipsis' }, p.name), h('span', { class: 'v' }, v ?? h('span', { class: 'muted' }, '—')),
+        btn('★', () => act('markWinner', { id: p.id }), inp.winners.includes(p.id) ? 'on' : '', { title: 'Mark as winner / correct (highlights on stream)' }),
+        btn('+', () => act('addScore', { id: p.id, delta: inp.kind === 'number' && v != null && !isNaN(+String(v).replace(/[$,]/g, '')) && document.getElementById('useWager')?.checked ? +String(v).replace(/[$,]/g, '') : s.stake, reason: 'Answer' }), 'good'),
+        btn('−', () => act('addScore', { id: p.id, delta: -(inp.kind === 'number' && v != null && document.getElementById('useWager')?.checked ? +String(v).replace(/[$,]/g, '') : s.stake), reason: 'Answer' }), 'bad')))),
+      inp.kind === 'number' && h('label', { class: 'small row', style: 'margin-top:6px' }, h('input', { type: 'checkbox', id: 'useWager' }), '+/− uses each player\'s typed number (wagers) instead of the stake'),
+    ];
+  });
+}
+
+// ---------------------------------------------------------------- join, lower third, settings, links
+function renderJoin(s) {
+  section('join', [s.joinUrl, s.lanUrls], () => {
+    const u = h('input', { class: 'grow', value: s.joinUrl, placeholder: 'https://….trycloudflare.com/buzz', onchange: e => act('setJoinUrl', { url: e.target.value }) });
+    return [h('div', { class: 'row' }, u, btn('Copy', () => { navigator.clipboard.writeText(u.value); toast('Copied — paste it in Discord'); })),
+      s.joinUrl ? h('div', { class: 'row', style: 'margin-top:8px;align-items:flex-start' },
+        hostQr(s.joinUrl),
+        h('div', { class: 'small muted', style: 'flex:1' }, 'Players can scan this with their phone camera. Switch the stream to the ', h('b', {}, 'Join link'), ' screen to show a big one on camera.',
+          h('label', { class: 'row small', style: 'margin-top:6px' }, h('input', { type: 'checkbox', checked: !!s.settings.showJoinLink, onchange: e => act('setting', { key: 'showJoinLink', value: e.target.checked }) }), 'also show the link text on stream'),
+          h('div', { style: 'margin-top:6px' }, btn('Open big QR', () => window.open(`/qr.svg?size=900&text=${encodeURIComponent(s.joinUrl)}`, '_blank'))))) : '',
+      h('div', { class: 'small muted', style: 'margin-top:6px' }, s.joinUrl ? 'Send this to players in Discord. Show it on stream with the "Join link" screen.' : 'No public link yet. Install cloudflared (see README) and restart, or paste a tunnel URL here.'),
+      s.lanUrls.length ? h('div', { class: 'small muted' }, 'Same Wi-Fi: ' + s.lanUrls.map(x => x + '/buzz').join('  ')) : ''];
+  });
+}
+function renderLT(s) {
+  section('lt', [s.lowerThird], () => {
+    const t = h('input', { class: 'grow', value: s.lowerThird.title, placeholder: 'Title (e.g. player name)' });
+    const st = h('input', { class: 'grow', value: s.lowerThird.subtitle, placeholder: 'Subtitle' });
+    return [h('div', { class: 'row' }, t), h('div', { class: 'row' }, st),
+      h('div', { class: 'row' }, btn('Show', () => act('lowerThird', { title: t.value, subtitle: st.value, visible: true }), 'pri'), btn('Hide', () => act('lowerThird', { visible: false })),
+        s.players.length ? h('select', { onchange: e => { const p = P(e.target.value); if (p) act('lowerThird', { title: p.name, subtitle: `Score: ${money(p.score)}`, visible: true }); } }, h('option', {}, 'Intro player…'), s.players.map(p => h('option', { value: p.id }, p.name))) : '')];
+  });
+}
+function hostQr(url) {
+  const box = h('div', { style: 'width:156px;height:156px;background:#fff;border-radius:8px;padding:6px;flex:none' });
+  try { box.innerHTML = window.QR.qrSvg(url, { size: 144, margin: 1 }); box.firstChild.style.width = '144px'; box.firstChild.style.height = '144px'; }
+  catch (e) { box.textContent = ''; }
+  return box;
+}
+
+function renderSettings(s) {
+  section('settings', [s.show, s.settings], () => {
+    const title = h('input', { class: 'grow', value: s.show.title }), sub = h('input', { class: 'grow', value: s.show.subtitle });
+    const acc = h('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(s.show.accent) ? s.show.accent : '#ffc233' });
+    return [h('div', { class: 'row' }, 'Title', title), h('div', { class: 'row' }, 'Subtitle', sub),
+      h('div', { class: 'row' }, 'Accent', acc, btn('Apply', () => act('setShow', { title: title.value, subtitle: sub.value, accent: acc.value }), 'pri')),
+      h('div', { class: 'row small' }, 'Most players who can join', h('input', { type: 'number', min: 1, max: 30, value: s.settings.maxPlayers ?? 12, style: 'width:64px', onchange: e => act('setting', { key: 'maxPlayers', value: Math.max(1, Math.min(30, +e.target.value || 12)) }) }),
+        h('span', { class: 'muted' }, `(${s.players.length} now — the overlays are laid out for up to 12)`)),
+      h('div', { class: 'row small' }, 'Score strip', h('select', { onchange: e => act('setting', { key: 'scoreRows', value: e.target.value }) }, [['auto', 'Auto: one row, two rows from 9 players'], ['1', 'Always one row'], ['2', 'Always two rows']].map(([k, l]) => h('option', { value: k, selected: (s.settings.scoreRows || 'auto') === k }, l)))),
+      h('label', { class: 'row small' }, h('input', { type: 'checkbox', checked: s.settings.negativeScores, onchange: e => act('setting', { key: 'negativeScores', value: e.target.checked }) }), 'Allow negative scores'),
+      h('label', { class: 'row small' }, h('input', { type: 'checkbox', checked: s.settings.rearmOnWrong, onchange: e => act('setting', { key: 'rearmOnWrong', value: e.target.checked }) }), 'Re-open buzzers for others after a wrong answer'),
+      h('div', { class: 'small muted' }, `Booty Buddy v${s.version || '?'} · running from ${s.root || '?'}`),
+      h('div', { class: 'row small' }, btn('New show (keep players, zero scores)', () => { if (confirm('Start fresh? Scores and game progress reset.')) act('factoryReset'); }, 'bad'))];
+  });
+}
+function renderLinks(s) {
+  section('links', [s.players.length, s.port, s.overlays], () => {
+    const base = location.origin;
+    const L = [['Board / main game', '/overlay/board', '1920×1080'], ['Scoreboard strip', '/overlay/scores', '1920×1080'], ['Alerts + timer', '/overlay/alerts', '1920×1080'], ['Lower third', '/overlay/lowerthird', '1920×1080'], ['Sound effects (audio only)', '/overlay/sfx', '100×100, Control audio via OBS'],
+      ...Array.from({ length: Math.max(4, s.players.length) }, (_, i) => [`Player ${i + 1} nameplate`, `/overlay/player?slot=${i + 1}`, '640×180 (or &frame=1 → 640×540)'])];
+    return [h('div', { class: 'row', style: 'margin-bottom:8px' }, btn('↻ Reload all overlays in OBS', () => reloadOverlays(false), '', { title: 'Use after an update or if a source looks stuck' })), overlayStatus(s), ...L.map(([n, p, size]) => h('div', { style: 'margin-bottom:6px' }, h('div', { class: 'small' }, h('b', {}, n), ' ', h('span', { class: 'muted' }, size)),
+      h('div', { class: 'row' }, h('input', { value: base + p, readonly: true, class: 'grow', onclick: e => e.target.select() }), btn('Copy', () => { navigator.clipboard.writeText(base + p); toast('Copied'); }))))];
+  });
+}
+function renderSounds() {
+  section('sounds', ['static'], () => h('div', { class: 'row' }, ['buzz', 'correct', 'wrong', 'ding', 'strike', 'reveal', 'dailydouble', 'win', 'zonk', 'timeup', 'spin'].map(n => btn(n, () => act('fx', { name: n })))));
+}
+
+// ---------------------------------------------------------------- add-ons (wheel / plinko / dice bolted onto the current game from its Excel file)
+const MODE_TEXT = { points: 'sets the points at stake', multiplier: 'multiplies the points at stake', category: 'picks the question category', players: 'picks a player', display: 'display only' };
+// 'points' → an add-on decides the stake, so the game itself must leave it alone; 'multiplier' → the game sets the base, the add-on multiplies it
+function stakeMode(s) { const m = Object.values(s.addonData || {}).map(a => a.mode); return m.includes('points') ? 'points' : m.includes('multiplier') ? 'multiplier' : null; }
+function addonControls(s) {
+  const A = s.addonData, V = s.addonView || {}, pub = s.game.addons || {}; if (!A) return [];
+  const add = (addon, name, d = {}) => act('addon', { addon, name, ...d }); const out = [];
+  if (A.wheel && V.wheel) {
+    const v = V.wheel, picked = A.wheel.mode === 'players' && v.picked ? P(v.picked) : null;
+    out.push(h('div', { class: 'addon' },
+      h('div', { class: 'row' }, h('b', {}, '🎡 Wheel'), h('span', { class: 'pill' }, MODE_TEXT[A.wheel.mode]), btn('Spin', () => add('wheel', 'spin'), 'pri big'), btn(v.show ? 'Hide wheel' : 'Show wheel', () => add('wheel', 'toggle')),
+        pub.wheel?.landed ? h('b', { style: 'color:var(--accent)' }, `Landed on: ${pub.wheel.landed}`) : ''),
+      picked ? h('div', { class: 'row small' }, h('span', { class: 'muted' }, `${picked.name} →`), btn(`+${s.stake}`, () => act('addScore', { id: picked.id, delta: s.stake, reason: 'Wheel' }), 'good'), btn(`−${s.stake}`, () => act('addScore', { id: picked.id, delta: -s.stake, reason: 'Wheel' }), 'bad'),
+        btn('Put name on lower third', () => act('lowerThird', { title: picked.name, subtitle: `Score: ${money(picked.score)}`, visible: true }))) : ''));
+  }
+  if (A.plinko && V.plinko) {
+    const v = V.plinko;
+    out.push(h('div', { class: 'addon' },
+      h('div', { class: 'row' }, h('b', {}, '🔻 Plinko'), h('span', { class: 'pill' }, MODE_TEXT[A.plinko.mode]), h('span', { class: 'small muted' }, 'Drop from:'), A.plinko.slots.map((sl, i) => btn(String(i + 1), () => add('plinko', 'drop', { pick: i }), 'pri', { title: `Above ${sl.label}` }))),
+      h('div', { class: 'row small' }, btn(v.show ? 'Hide board' : 'Show board', () => add('plinko', 'toggle')), btn('Reset total', () => add('plinko', 'reset')), h('span', { class: 'pill' }, `Total ${v.total.toLocaleString()}`), v.total ? awardRow(v.total, 'Plinko') : '')));
+  }
+  if (A.dice && V.dice) {
+    const v = V.dice;
+    out.push(h('div', { class: 'addon' }, h('div', { class: 'row' }, h('b', {}, '🎲 Dice'), h('span', { class: 'pill' }, MODE_TEXT[A.dice.mode]), btn(`Roll ${A.dice.count}`, () => add('dice', 'roll'), 'pri big'), btn(v.show ? 'Hide dice' : 'Show dice', () => add('dice', 'toggle')),
+      v.roll ? h('b', { style: 'color:var(--accent)' }, `${v.roll.join(' + ')}${v.roll.length > 1 ? ' = ' + v.roll.reduce((a, b) => a + b, 0) : ''}`) : '')));
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- theme
+const COLOR_LABELS = { accent: 'Accent', panel: 'Panel', panel2: 'Panel top', tile: 'Tile', tile2: 'Tile light', tileEdge: 'Tile dark', tileLine: 'Tile border', text: 'Text', muted: 'Soft text', good: 'Correct', bad: 'Wrong', door: 'Doors', wofFrame: 'Puzzle frame', wofTile: 'Puzzle tile' };
+const NICE = { none: 'None (see-through)', solid: 'Solid', glass: 'Frosted glass', neon: 'Neon glow', gold: 'Gold frame', flat: 'Flat / comic shadow', outline: 'Outline', gradient: 'Gradient', spotlights: 'Spotlights', starburst: 'Starburst', curtain: 'Stage curtain', grid: 'Retro grid', dots: 'Polka dots', vegas: 'Vegas lights', stage: 'Stage with floor', studio: 'Studio rings', sunset: 'Synth sunset', lasers: 'Laser beams', aurora: 'Aurora glow', bokeh: 'Soft bokeh lights', stripes: 'Diagonal stripes', checker: 'Checkerboard', confetti: 'Falling confetti', felt: 'Casino felt', snow: 'Falling snow', candycane: 'Candy cane stripes', xmaslights: 'String lights', image: 'My own picture…', shine: 'Shine sweep', extrude: '3-D block', bounce: 'Bounce' };
+function themePreview(on) {
+  const box = $('themePrevBox'); box.style.display = on ? 'block' : 'none'; GS.store.set('gs-theme-prev', on ? '1' : '');
+  if (!on) return box.replaceChildren();
+  if (!box.firstChild) box.append(h('iframe', { src: '/overlay/board', title: 'Board preview' }));
+  const fit = () => { if (box.firstChild) box.firstChild.style.transform = `scale(${box.clientWidth / 1920})`; };
+  fit(); if (!box._ro) { box._ro = new ResizeObserver(fit); box._ro.observe(box); }
+}
+function renderTheme(s) {
+  if (!window._prevInit) { window._prevInit = 1; if (GS.store.get('gs-theme-prev')) setTimeout(() => themePreview(true), 300); }
+  section('theme', [s.theme, s.themes, s.show.accent], () => {
+    const t = s.theme, set = patch => act('setTheme', { theme: patch });
+    const swatch = (p, custom) => h('button', { class: 'tsw' + (t.preset === p.key ? ' on' : ''), onclick: () => act('setTheme', { preset: p.key }).then(() => toast(`Theme: ${p.label}`)),
+      title: custom ? 'Your saved theme' : p.modified ? 'Built-in theme with your saved changes' : p.label },
+      h('span', { class: 'bar', style: `background:linear-gradient(90deg,${p.colors.panel} 0 34%,${p.colors.tile} 34% 67%,${p.colors.accent} 67%)` }), p.label);
+    const color = k => h('label', { class: 'tcol' }, h('input', { type: 'color', value: k === 'accent' && /^#[0-9a-f]{6}$/i.test(s.show.accent) ? s.show.accent : t.colors[k], onchange: e => set({ colors: { [k]: e.target.value } }) }), COLOR_LABELS[k]);
+    const pickList = (key, list) => h('select', { onchange: e => set({ [key]: e.target.value }) }, list.map(o => h('option', { value: o, selected: t[key] === o }, o === 'none' && key !== 'backdrop' ? 'None' : NICE[o] || o)));
+    const fontList = (key, list) => h('select', { onchange: e => { let v = e.target.value; if (v === '__other') { v = prompt('Name of a font installed on this PC (exactly as it appears in your font list):', t[key]) || t[key]; } set({ [key]: v }); } },
+      [...new Set([...list, t[key]])].map(f => h('option', { value: f, selected: t[key] === f }, f)), h('option', { value: '__other' }, 'Other (installed font)…'));
+    const range = (key, min, max, unit) => h('div', { class: 'row', style: 'flex-wrap:nowrap' }, h('input', { type: 'range', min, max, value: t[key], onchange: e => set({ [key]: +e.target.value }) }), h('span', { class: 'muted', style: 'width:44px' }, t[key] + unit));
+    const name = h('input', { class: 'grow', placeholder: 'Name for a new theme' });
+    // the theme this look came from: edits can be saved back to it, and it can be renamed, deleted or restored
+    const cur = [...s.themes.presets, ...s.themes.custom].find(p => p.key === t.preset);
+    const manage = cur ? h('div', { class: 'row', style: 'margin-top:8px;background:#0b0e1d;border-radius:8px;padding:8px 10px' },
+      h('span', {}, h('b', {}, cur.label), h('span', { class: 'small muted' }, t.edited ? '  ·  changed, not saved' : cur.modified ? '  ·  your version' : '')), h('span', { class: 'grow' }),
+      btn(`💾 Save changes to “${cur.label}”`, () => act('updateTheme').then(r => toast(`Saved — this is now the default look for “${r.label}”`)), t.edited ? 'pri' : '', { disabled: !t.edited, title: 'Make the current colours, fonts and options the new default for this theme' }),
+      btn('Rename', () => { const n = prompt('New name for this theme:', cur.label); if (n && n.trim() && n.trim() !== cur.label) act('renameTheme', { key: cur.key, name: n }); }),
+      t.edited ? btn('Undo changes', () => act('setTheme', { preset: cur.key }), '', { title: 'Go back to the saved version of this theme' }) : '',
+      cur.builtin ? (cur.modified ? btn('Restore original', () => { if (confirm(`Put “${cur.label}” back to how it came with Booty Buddy? Your saved changes and name for it are removed.`)) act('deleteTheme', { name: cur.key }); }) : '')
+        : btn('Delete', () => { if (confirm(`Delete your theme “${cur.label}”?`)) act('deleteTheme', { name: cur.key }); }, 'bad'))
+      : h('div', { class: 'small muted', style: 'margin-top:8px' }, 'This look is not saved as a theme yet.');
+    return [
+      h('div', { class: 'row' }, s.themes.presets.map(p => swatch(p)), s.themes.custom.map(p => swatch(p, true))),
+      manage,
+      h('div', { class: 'tcols' }, Object.keys(COLOR_LABELS).map(color)),
+      h('div', { class: 'tgrid2' },
+        'Title font', fontList('displayFont', GS.WEB_FONTS.display), 'Text font', fontList('bodyFont', GS.WEB_FONTS.body),
+        'Panel style', pickList('panelStyle', s.themes.enums.panelStyle), 'Backdrop', pickList('backdrop', s.themes.enums.backdrop), 'Title effect', pickList('titleFx', s.themes.enums.titleFx),
+        ...(t.backdrop === 'image' ? ['Picture', h('input', { value: t.backdropImage || '', placeholder: 'file in the media folder, e.g. studio.jpg (or an https link)', onchange: e => set({ backdropImage: e.target.value }) })] : []),
+        'Corner roundness', range('radius', 0, 60, 'px'), 'Panel opacity', range('panelOpacity', 20, 100, '%')),
+      h('label', { class: 'row small' }, h('input', { type: 'checkbox', checked: !!t.marquee, onchange: e => set({ marquee: e.target.checked }) }), 'Marquee light bulbs around the title, join and scoreboard cards'),
+      h('div', { class: 'row' }, name, btn('Save as new theme', () => name.value.trim() ? act('saveTheme', { name: name.value }).then(() => toast('Saved — use it from Excel too: Show sheet → Theme')) : toast('Type a name first', true)),
+        btn($('themePrevBox').style.display === 'block' ? 'Hide preview' : 'Live preview', () => { themePreview($('themePrevBox').style.display !== 'block'); delete sigs.theme; render(); })),
+      h('div', { class: 'small muted' }, 'Changes show on stream straight away. Backdrop fills the Board overlay; leave it on "None" to keep the board see-through over your cameras. A game\'s Excel file can name a theme (Show sheet → Theme) and it switches automatically when that game loads.'),
+    ];
+  });
+}
+
+// ---------------------------------------------------------------- are the overlay pages inside OBS current?
+const OV_NAMES = { board: 'Board', scores: 'Score strip', alerts: 'Alerts + timer', lowerthird: 'Lower third', player: 'Nameplate', sfx: 'Sound effects' };
+const ovName = pg => { const m = /\/overlay\/([a-z]+)(?:\?(.*))?/.exec(pg) || []; const slot = /slot=(\d+)/.exec(m[2] || ''); return (OV_NAMES[m[1]] || m[1] || pg) + (slot ? ' ' + slot[1] : ''); };
+function renderStale(s) {
+  const stale = (s.overlays || []).filter(o => !o.ok);
+  section('stalebar', [stale], () => { $('stalebar').style.display = stale.length ? 'block' : 'none'; if (!stale.length) return [];
+    return [h('b', {}, `⚠ ${stale.length} overlay${stale.length === 1 ? '' : 's'} in OBS ${stale.length === 1 ? 'is' : 'are'} still showing an old copy of the page: ${[...new Set(stale.map(o => ovName(o.page)))].join(', ')}. `),
+      'Layout, theme and other new features will not show there until each one is refreshed once. In OBS, click the browser source, then the ', h('b', {}, 'Refresh'), ' button on the bar above the scene list (or double-click the source → "Refresh cache of current page"). Restarting OBS does the same. ',
+      obs.status === 'connected' ? btn('Refresh them from here', () => reloadOverlays(false), 'pri') : 'Or connect OBS in the "OBS scenes" card and use "Reload all overlays in OBS".'];
+  });
+}
+function overlayStatus(s) {
+  const o = s.overlays || []; if (!o.length) return h('div', { class: 'small', style: 'color:#ffb3bf;margin-top:6px' }, 'No overlay pages are connected right now. Is OBS open with the browser sources added?');
+  return h('div', { class: 'small muted', style: 'margin-top:6px' }, 'Connected in OBS: ', o.map(x => h('span', { class: 'pill', style: 'margin-right:4px;' + (x.ok ? '' : 'background:#7a2233;color:#fff') }, (x.ok ? '✓ ' : '⚠ old copy · ') + ovName(x.page))));
+}
+// ---------------------------------------------------------------- layout editor: a live preview of all overlays stacked, with draggable boxes
+// Layouts are per screen. The editor can show any screen (the preview pages take ?screen=…) without changing what is on stream.
+const LAY = [['board', 'Game board', '#4d8dff', '/overlay/board'], ['scores', 'Score strip', '#2ecc71', '/overlay/scores'], ['lowerThird', 'Lower third', '#ffc233', '/overlay/lowerthird'],
+  ['buzz', 'Buzz-in banner', '#ff5566', '/overlay/alerts'], ['timer', 'Timer', '#b197fc', '/overlay/alerts'], ['banner', '"Lock in your answers" prompt', '#22d3ee', '/overlay/alerts']];
+const SCREEN_NAMES = { title: 'Title', join: 'Join link', game: 'Game', scores: 'Leaderboard', lineup: 'Run of show', blank: 'Blank' };
+let layOpen = false, layDrag = null, layPick = null;       // layPick: screen chosen in the editor; null = follow whatever is live
+const layScr = () => layPick || (S && SCREEN_NAMES[S.screen] ? S.screen : 'game');
+const layFrames = () => [...$('layStage').querySelectorAll('iframe')];
+const layK = () => $('layStage').clientWidth / 1920;
+const layGet = key => ({ x: 0, y: 0, scale: 100, hidden: false, ...((layDrag && layDrag.key === key ? layDrag.cur : S?.layouts?.[layScr()]?.[key]) || {}) });
+const feedGet = id => (layDrag && layDrag.key === id ? layDrag.cur : S?.feedLayouts?.[layScr()]?.[id]) || null;
+function layFit() { const k = layK(); layFrames().forEach(f => f.style.transform = `scale(${k})`); }
+function laySync() { layFrames().forEach(f => { const want = `${f.dataset.src}?demo=1&screen=${layScr()}`; if (f.dataset.cur !== want) { f.dataset.cur = want; f.src = want; } }); }
+function layToggle(on) {
+  layOpen = on; GS.store.set('gs-lay-open', on ? '1' : ''); $('layEd').style.display = on ? 'block' : 'none'; $('layBtn').classList.toggle('on', on);
+  if (on && !layFrames().length) for (const src of [...new Set(LAY.map(l => l[3]))]) $('layStage').insertBefore(h('iframe', { 'data-src': src, title: src }), $('layBoxes'));
+  if (!on) layFrames().forEach(f => f.remove());
+  laySync(); layFit(); delete sigs.layList; if (S) renderLayout(S);
+}
+// where a piece currently is on the 1920×1080 canvas (read straight from the preview pages)
+function layRect(key) {
+  for (const f of layFrames()) {
+    let doc; try { doc = f.contentDocument; } catch { continue; }
+    const w = doc && doc.querySelector(`.lay[data-lay="${key}"]`); if (!w) continue;
+    let kids = [...w.children];
+    if (key === 'board') { const inner = [...doc.querySelectorAll('#stage > .screen > *')]; kids = [...(inner.length ? inner : []), ...kids.filter(k => k.id !== 'stage' && !k.classList.contains('off') && (k.id !== 'plinkoWrap' || k.classList.contains('on')))]; }
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const c of kids) { const b = c.getBoundingClientRect(); if (b.width < 2 || b.height < 2) continue; x0 = Math.min(x0, b.left); y0 = Math.min(y0, b.top); x1 = Math.max(x1, b.right); y1 = Math.max(y1, b.bottom); }
+    return x1 > x0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
+  }
+  return null;
+}
+function layDraw() {
+  if (!layOpen || !S) return; const k = layK();
+  // OBS sources (cameras, captures…) sit underneath; the kit's own pieces are drawn on top of them, as in OBS
+  const feeds = (S.feeds || []).map(f => {
+    const r = feedGet(f.id); if (!r) return null;
+    const box = h('div', { class: 'lbox feed' + (r.hidden ? ' off' : ''), style: `--c:#ff8a3d;left:${r.x * k}px;top:${r.y * k}px;width:${r.w * k}px;height:${r.h * k}px;${obs.shots[f.id] ? `background-image:url(${obs.shots[f.id]})` : ''}`, title: 'Drag to move this OBS source' },
+      h('span', { class: 'tag' }, '🎥 ' + f.source), h('span', { class: 'rs', title: 'Drag to resize' }));
+    box.addEventListener('pointerdown', e => feedStart(e, f, e.target.classList.contains('rs') ? 'size' : 'move'));
+    return box;
+  });
+  const pieces = LAY.map(([key, label, color]) => {
+    const r = layRect(key); if (!r) return null;
+    const box = h('div', { class: 'lbox ' + key + (layGet(key).hidden ? ' off' : ''), style: `--c:${color};left:${r.x * k}px;top:${r.y * k}px;width:${r.w * k}px;height:${r.h * k}px`, title: 'Drag to move' },
+      h('span', { class: 'tag' }, label), h('span', { class: 'rs', title: 'Drag to resize' }));
+    box.addEventListener('pointerdown', e => layStart(e, key, e.target.classList.contains('rs') ? 'size' : 'move', r));
+    return box;
+  });
+  $('layBoxes').replaceChildren(...[...feeds, ...pieces].filter(Boolean));
+}
+function layLive(key, cur) { const L = { ...(S.layouts?.[layScr()] || {}), [key]: cur }; layFrames().forEach(f => { try { f.contentWindow.GS.applyLayout({ layout: L }); } catch {} }); }
+function layStart(e, key, mode, rect) {
+  e.preventDefault(); const o = layGet(key), screen = layScr(); layDrag = { key, cur: { ...o } };
+  const sx = e.clientX, sy = e.clientY;
+  const move = ev => {
+    const k = layK(), dx = (ev.clientX - sx) / k, dy = (ev.clientY - sy) / k, c = layDrag.cur;
+    if (mode === 'move') { c.x = Math.round(o.x + dx); c.y = Math.round(o.y + dy); }
+    else c.scale = Math.max(20, Math.min(300, Math.round(o.scale * Math.max(.1, (rect.w + dx) / rect.w))));
+    layLive(key, c); layDraw(); delete sigs.layList; renderLayout(S);
+  };
+  const up = () => { window.removeEventListener('pointermove', move); const c = layDrag.cur; act('setLayout', { screen, key, x: c.x, y: c.y, scale: c.scale }).finally(() => { layDrag = null; }); };
+  window.addEventListener('pointermove', move); window.addEventListener('pointerup', up, { once: true });
+}
+function feedStart(e, f, mode) {
+  e.preventDefault(); const o = { ...feedGet(f.id) }, screen = layScr(); layDrag = { key: f.id, cur: { ...o } };
+  const sx = e.clientX, sy = e.clientY; let last = 0;
+  const move = ev => {
+    const k = layK(), dx = (ev.clientX - sx) / k, dy = (ev.clientY - sy) / k, c = layDrag.cur;
+    if (mode === 'move') { c.x = Math.round(o.x + dx); c.y = Math.round(o.y + dy); }
+    else { c.w = Math.max(40, Math.min(3840, Math.round(o.w + dx))); c.h = Math.max(20, Math.round(c.w * o.h / o.w)); }      // keeps the source's shape
+    layDraw(); delete sigs.layList; renderLayout(S);
+    if (screen === S.screen && Date.now() - last > 90) { last = Date.now(); feedApply(f, c).catch(() => {}); }            // OBS follows the drag when you're editing the live screen
+  };
+  const up = () => { window.removeEventListener('pointermove', move); const c = layDrag.cur; act('setFeed', { screen, id: f.id, x: c.x, y: c.y, w: c.w, h: c.h }).finally(() => { layDrag = null; }); };
+  window.addEventListener('pointermove', move); window.addEventListener('pointerup', up, { once: true });
+}
+// ---- OBS sources: the Host Panel moves / resizes / shows / hides them inside OBS over the WebSocket connection
+async function obsItems() {
+  const v = await obsReq('GetVideoSettings'); if (v.responseData?.baseWidth) obs.base = { w: v.responseData.baseWidth, h: v.responseData.baseHeight };
+  const r = await obsReq('GetSceneItemList', { sceneName: obs.current });
+  obs.items = (r.responseData?.sceneItems || []).map(i => ({ name: i.sourceName, id: i.sceneItemId })).reverse(); obs.where = {};
+}
+// every scene the source appears in, so its position is the same whichever OBS scene you cut to
+async function obsWhere(source) {
+  if (obs.where[source]) return obs.where[source]; const out = [];
+  for (const sc of obs.scenes) { const r = await obsReq('GetSceneItemId', { sceneName: sc, sourceName: source }); if (r.requestStatus?.result) out.push({ scene: sc, id: r.responseData.sceneItemId }); }
+  return obs.where[source] = out;
+}
+async function feedApply(f, r) {
+  if (obs.status !== 'connected' || !r) return; const k = obs.base.w / 1920;
+  for (const w of await obsWhere(f.source)) {
+    obsReq('SetSceneItemTransform', { sceneName: w.scene, sceneItemId: w.id, sceneItemTransform: { positionX: r.x * k, positionY: r.y * k, alignment: 5, boundsType: 'OBS_BOUNDS_SCALE_INNER', boundsAlignment: 0, boundsWidth: Math.max(1, r.w * k), boundsHeight: Math.max(1, r.h * k) } });
+    obsReq('SetSceneItemEnabled', { sceneName: w.scene, sceneItemId: w.id, sceneItemEnabled: !r.hidden });
+  }
+}
+let feedSig = '';
+function feedSync(s) {     // called on every state update: when the screen (or a saved position) changes, put the OBS sources where that screen wants them
+  if (obs.status !== 'connected' || layDrag) return;
+  const sig = JSON.stringify([s.screen, s.feeds, s.feedLayouts?.[s.screen], obs.scenes]); if (sig === feedSig) return; feedSig = sig;
+  for (const f of s.feeds || []) feedApply(f, s.feedLayouts?.[s.screen]?.[f.id]).catch(() => {});
+}
+async function feedAdd(source) {
+  let rect;
+  try {   // start the box where the source already is in OBS
+    const it = obs.items.find(i => i.name === source);
+    const t = (await obsReq('GetSceneItemTransform', { sceneName: obs.current, sceneItemId: it.id })).responseData.sceneItemTransform, k = obs.base.w / 1920, a = t.alignment, w = t.width || 480 * k, hh = t.height || 270 * k;
+    rect = { x: (t.positionX - (a & 1 ? 0 : a & 2 ? w : w / 2)) / k, y: (t.positionY - (a & 4 ? 0 : a & 8 ? hh : hh / 2)) / k, w: w / k, h: hh / k };
+  } catch {}
+  await act('addFeed', { source, rect }); toast(`Added “${source}”. Drag its box to place it; it starts in the same spot on every screen.`);
+}
+setInterval(async () => {     // little snapshots from OBS so the boxes show what the camera sees
+  if (!layOpen || obs.status !== 'connected' || layDrag || !S) return;
+  for (const f of S.feeds || []) { try { const r = await obsReq('GetSourceScreenshot', { sourceName: f.source, imageFormat: 'jpg', imageWidth: 320, imageCompressionQuality: 60 }); if (r.responseData?.imageData) obs.shots[f.id] = r.responseData.imageData; } catch {} }
+}, 2000);
+
+function renderLayout(s) {
+  feedSync(s);
+  if (!layOpen) return; laySync();
+  const screen = layScr(), live = screen === s.screen;
+  section('layList', [s.layouts, s.feedLayouts, s.feeds, layDrag && layDrag.cur, s.overlays, screen, s.screen, obs.status, obs.items, obs.current], () => {
+    const num = (key, f, v, min, max) => h('input', { type: 'number', value: v, min, max, onchange: e => act('setLayout', { screen, key, [f]: +e.target.value }) });
+    const fnum = (id, f, v, extra) => h('input', { type: 'number', value: v, onchange: e => act('setFeed', { screen, id, [f]: +e.target.value, ...(extra ? extra(+e.target.value) : {}) }) });
+    const free = (obs.items || []).filter(i => !(s.feeds || []).some(f => f.source === i.name));
+    return [
+      h('div', { class: 'row' }, h('span', { class: 'small muted' }, 'Layout for:'), (s.screens || Object.keys(SCREEN_NAMES)).map(k => btn(SCREEN_NAMES[k] + (k === s.screen ? ' ●' : ''), () => { layPick = k === s.screen ? null : k; laySync(); delete sigs.layList; renderLayout(S); setTimeout(layDraw, 600); }, k === screen ? 'on' : '', { title: k === s.screen ? 'On stream now' : 'Edit this screen without changing the stream' }))),
+      h('div', { class: 'small', style: `margin:6px 0;color:${live ? 'var(--good)' : '#ffe08a'}` }, live ? `Editing the ${SCREEN_NAMES[screen]} screen, which is on stream now (●).` : `Editing the ${SCREEN_NAMES[screen]} screen. The stream is still on ${SCREEN_NAMES[s.screen] || s.screen}; nothing moves there.`),
+      h('div', { class: 'lrow small muted' }, ['', 'Piece', 'Left/right', 'Up/down', 'Size %', ''].map(t => h('span', {}, t))),
+      ...LAY.map(([key, label, color]) => { const o = layGet(key); return h('div', { class: 'lrow' }, h('span', { class: 'sw', style: `background:${color}` }), h('span', { style: o.hidden ? 'opacity:.5;text-decoration:line-through' : '' }, label),
+        num(key, 'x', o.x, -1920, 1920), num(key, 'y', o.y, -1080, 1080), num(key, 'scale', o.scale, 20, 300),
+        h('span', { class: 'row', style: 'gap:3px;flex-wrap:nowrap' }, btn(o.hidden ? 'Show' : 'Hide', () => act('setLayout', { screen, key, hidden: !o.hidden }), o.hidden ? 'on' : '', { title: 'Hide this piece on this screen' }), btn('↺', () => act('resetLayout', { screen, key }), '', { title: 'Back to the default spot and size' }))); }),
+      h('div', { class: 'lrow small muted', style: 'margin-top:10px' }, ['', 'OBS source (camera, capture, image)', 'Left', 'Top', 'Width', ''].map(t => h('span', {}, t))),
+      ...(s.feeds || []).map(f => { const r = feedGet(f.id) || { x: 0, y: 0, w: 480, h: 270 }; return h('div', { class: 'lrow' }, h('span', { class: 'sw', style: 'background:#ff8a3d' }), h('span', { style: r.hidden ? 'opacity:.5;text-decoration:line-through' : '' }, '🎥 ' + f.source),
+        fnum(f.id, 'x', r.x), fnum(f.id, 'y', r.y), fnum(f.id, 'w', r.w, w => ({ h: Math.round(w * r.h / r.w) })),
+        h('span', { class: 'row', style: 'gap:3px;flex-wrap:nowrap' }, btn(r.hidden ? 'Show' : 'Hide', () => act('setFeed', { screen, id: f.id, hidden: !r.hidden }), r.hidden ? 'on' : '', { title: 'Hide this source in OBS while this screen is up' }), btn('✕', () => { if (confirm(`Stop controlling “${f.source}” from here? It stays in OBS where it is.`)) act('removeFeed', { id: f.id }); }, '', { title: 'Remove from the layout editor' }))); }),
+      obs.status === 'connected'
+        ? h('div', { class: 'row', style: 'margin-top:6px' }, h('select', { id: 'feedPick', class: 'grow' }, h('option', { value: '' }, free.length ? 'Add a source from the current OBS scene…' : 'Every source in this OBS scene is already added'), free.map(i => h('option', { value: i.name }, i.name))),
+            btn('Add', () => { const v = $('feedPick').value; v ? feedAdd(v) : toast('Pick a source first', true); }, 'pri'), btn('↻', () => obsRefresh(), '', { title: 'Re-read the sources from OBS' }))
+        : h('div', { class: 'small', style: 'margin-top:6px;color:#ffe08a' }, 'To place cameras and other OBS sources here, connect OBS in the "OBS scenes" card. ', btn('Connect now', () => { const c = JSON.parse(GS.store.get('gs-obs') || '{"url":"ws://localhost:4455","password":""}'); obsConnect(c.url, c.password); })),
+      overlayStatus(s),
+      h('div', { class: 'row', style: 'margin-top:8px' }, btn('💾 Save layout & refresh OBS', saveLayoutAndRefresh, 'pri big', { title: 'Saves every screen\'s layout as your default and reloads every overlay so OBS shows it' })),
+      h('div', { class: 'row', style: 'margin-top:8px' }, btn(`Copy this layout to every screen`, () => { if (confirm(`Use the ${SCREEN_NAMES[screen]} layout (pieces and OBS sources) on every screen?`)) act('copyLayout', { from: screen }); }),
+        btn('Reset this screen', () => { if (confirm(`Put every piece on the ${SCREEN_NAMES[screen]} screen back to its default position and size?`)) act('resetLayout', { screen }); }, 'bad'),
+        btn('Nudge board up to clear the score strip', () => act('setLayout', { screen, key: 'board', scale: 84, y: -80 }), '', { title: 'Shrinks the game board to 84% and lifts it, leaving the bottom of the screen free for scores' })),
+      h('p', { class: 'small muted' }, 'Each screen keeps its own layout. Drag a box to move it; drag its corner square to resize. Numbers are pixels on the 1920×1080 canvas. ',
+        'The preview shows sample scores, lower third, buzz banner, timer and prompt so you can see what would collide. ',
+        'OBS sources are moved inside OBS itself, in every scene that contains them, whenever the screen changes; this Host Panel has to stay open and connected to OBS for that. Their boxes show a snapshot from OBS every couple of seconds.'),
+    ];
+  });
+}
+setInterval(() => { if (layOpen && !layDrag) layDraw(); }, 500);
+// Reload the kit's overlays inside OBS. Two routes: the pages reload themselves when the server says so, and if the
+// panel is connected to OBS (OBS scenes card) each browser source is also refreshed from OBS's side, which works even
+// for a source that is still showing a page from before an update.
+async function obsRefreshSources() {
+  if (obs.status !== 'connected') return -1;
+  const r = await obsReq('GetInputList', { inputKind: 'browser_source' }); let n = 0;
+  for (const i of r.responseData?.inputs || []) {
+    const st = await obsReq('GetInputSettings', { inputName: i.inputName }); const url = String(st.responseData?.inputSettings?.url || '');
+    if (!/\/overlay\/|\/host\b/.test(url) || !url.includes(':' + (S.port || location.port))) continue;
+    if (/\/host\b/.test(url)) continue;
+    await obsReq('PressInputPropertiesButton', { inputName: i.inputName, propertyName: 'refreshnocache' }); n++;
+  }
+  return n;
+}
+async function reloadOverlays(save) {
+  const r = await act(save ? 'saveLayout' : 'reloadOverlays'); let n = -1; try { n = await obsRefreshSources(); } catch {}
+  const head = save ? 'Layout saved. ' : '';
+  const old = (S.overlays || []).filter(o => !o.ok).length;
+  if (old && n <= 0) return toast(`${head}But ${old} overlay${old === 1 ? '' : 's'} in OBS can't be reloaded from here (old copy) — see the yellow bar at the top.`, true);
+  if (n > 0) toast(`${head}Refreshed ${n} OBS browser source${n === 1 ? '' : 's'}.`);
+  else toast(`${head}Told ${r?.overlays ?? 0} open overlay page${r?.overlays === 1 ? '' : 's'} to reload.` + (n < 0 ? ' Tip: connect OBS in the "OBS scenes" card and this button refreshes the sources from OBS too.' : ''));
+}
+const saveLayoutAndRefresh = () => reloadOverlays(true);
+
+// ---------------------------------------------------------------- OBS WebSocket (built into OBS 28+)
+const obs = { ws: null, scenes: [], current: '', status: 'disconnected', pending: {}, items: [], where: {}, shots: {}, base: { w: 1920, h: 1080 } };
+if (GS.store.get('gs-obs-auto')) setTimeout(() => { const c = JSON.parse(GS.store.get('gs-obs') || '{}'); if (c.url && obs.status === 'disconnected') obsConnect(c.url, c.password || ''); }, 900);   // reconnect to OBS by itself if it was connected last time
+function renderObs() {
+  section('obs', [obs.status, obs.scenes, obs.current], () => {
+    const cfg = JSON.parse(GS.store.get('gs-obs') || '{"url":"ws://localhost:4455","password":""}');
+    const url = h('input', { class: 'grow', value: cfg.url }), pw = h('input', { type: 'password', placeholder: 'password', value: cfg.password, style: 'width:110px' });
+    return [
+      obs.status !== 'connected' ? h('div', { class: 'row' }, url, pw, btn('Connect', () => { GS.store.set('gs-obs', JSON.stringify({ url: url.value, password: pw.value })); obsConnect(url.value, pw.value); }, 'pri')) :
+        h('div', { class: 'row' }, obs.scenes.map(n => btn(n, () => obsReq('SetCurrentProgramScene', { sceneName: n }), n === obs.current ? 'on' : '')), btn('↻', () => obsRefresh()), btn('Disconnect', () => { GS.store.set('gs-obs-auto', ''); obs.ws.close(); })),
+      h('div', { class: 'small muted', style: 'margin-top:6px' }, obs.status === 'connected' ? 'Click a scene to switch OBS.' : obs.status === 'disconnected' ? 'Not connected. In OBS: Tools → WebSocket Server Settings → tick Enable WebSocket server → Show Connect Info → copy the password here.' : h('span', { style: 'color:#ffe08a' }, `Status: ${obs.status}.`)),
+    ];
+  });
+}
+async function sha256b64(str) { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)); return btoa(String.fromCharCode(...new Uint8Array(d))); }
+function obsConnect(url, password) {
+  // OBS shows the address as plain "192.168.1.53:4455"; the browser needs ws:// in front, otherwise it tries to reach the kit itself
+  url = String(url || '').trim().replace(/^https?:\/\//i, ''); if (!/^wss?:\/\//i.test(url)) url = 'ws://' + url.replace(/^\/+/, ''); if (!/:\d+/.test(url.slice(5))) url += ':4455';
+  GS.store.set('gs-obs', JSON.stringify({ url, password }));
+  try { obs.ws?.close(); } catch {}
+  if (location.protocol === 'https:') { obs.status = 'this page was opened through the public https link, which cannot talk to OBS — open the Host Panel at http://localhost:' + (S?.port || 3000) + '/host instead'; delete sigs.obs; delete sigs.layList; if (S) render(); return; }
+  obs.status = 'connecting…'; obs.opened = false; obs.why = ''; render();
+  let ws; try { ws = new WebSocket(url); } catch (e) { obs.status = 'that address is not valid — it should look like ws://localhost:4455'; delete sigs.obs; if (S) render(); return; }
+  obs.ws = ws; ws.onopen = () => { obs.opened = true; };
+  ws.onmessage = async ev => {
+    const m = JSON.parse(ev.data);
+    if (m.op === 0) {
+      const ident = { rpcVersion: 1, eventSubscriptions: 4 };
+      if (m.d.authentication) { if (!crypto.subtle) { obs.why = 'OBS wants a password, and the browser only allows that when the Host Panel is opened at http://localhost:' + (S?.port || 3000) + '/host (not a network address). Open it that way, or untick "Enable Authentication" in OBS'; ws.close(); return; } const secret = await sha256b64(password + m.d.authentication.salt); ident.authentication = await sha256b64(secret + m.d.authentication.challenge); }
+      ws.send(JSON.stringify({ op: 1, d: ident }));
+    } else if (m.op === 2) { obs.status = 'connected'; GS.store.set('gs-obs-auto', '1'); obsRefresh(); }
+    else if (m.op === 7) { const cb = obs.pending[m.d.requestId]; delete obs.pending[m.d.requestId]; cb && cb(m.d); }
+    else if (m.op === 5 && m.d.eventType === 'CurrentProgramSceneChanged') { obs.current = m.d.eventData.sceneName; delete sigs.obs; render(); obsItems().then(() => { delete sigs.layList; render(); }).catch(() => {}); }
+    else if (m.op === 5 && /Scene(Created|Removed|NameChanged|ListChanged)/.test(m.d.eventType)) obsRefresh();
+  };
+  ws.onclose = e => {
+    // say why, so it can be fixed: OBS closes with 4009 for a bad/missing password; never opening at all means nothing is listening there
+    obs.status = e.code === 4009 ? 'OBS refused the password — copy it again from OBS: Tools → WebSocket Server Settings → Show Connect Info (or untick "Enable Authentication" there)'
+      : !obs.opened ? `nothing answered at ${url} — in OBS open Tools → WebSocket Server Settings, tick "Enable WebSocket server", press Apply, and check the Server Port matches (4455 by default). OBS must be running on this same PC`
+      : obs.why || 'disconnected'; delete sigs.obs; delete sigs.layList; if (S) render();
+    // OBS was closed or restarted: keep trying quietly so cameras come back under control without a click
+    if (e.code !== 4009 && GS.store.get('gs-obs-auto') && obs.ws === ws) setTimeout(() => { if (obs.ws === ws && obs.status !== 'connected') obsConnect(url, password); }, 5000); };
+  ws.onerror = () => {};
+}
+function obsReq(requestType, requestData = {}) {
+  return new Promise(res => { const requestId = Math.random().toString(36).slice(2); obs.pending[requestId] = res; obs.ws.send(JSON.stringify({ op: 6, d: { requestType, requestId, requestData } })); });
+}
+async function obsRefresh() {
+  const r = await obsReq('GetSceneList');
+  obs.scenes = (r.responseData?.scenes || []).map(s => s.sceneName).reverse(); obs.current = r.responseData?.currentProgramSceneName || '';
+  try { await obsItems(); } catch {}
+  feedSig = ''; delete sigs.obs; delete sigs.layList; render();
+}
+
+// ---------------------------------------------------------------- keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (!S || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input,textarea,select')) return;
+  const k = e.key.toLowerCase();
+  if (S.game?.type === 'weakest' && S.view.running && ['c', 'w', 'b'].includes(k)) { game({ c: 'correct', w: 'wrong', b: 'bank' }[k]); e.preventDefault(); return; }
+  if (S.game?.type === 'pyramid' && k === 'c') { game('correct'); e.preventDefault(); return; }
+  if (k === 'a') act('arm');
+  else if (k === 'r') act('clearBuzz');
+  else if (k === 'c' && GS.buzzLeader(S) && S.buzz.status !== 'closed') act('judge', { correct: true });
+  else if (k === 'w' && GS.buzzLeader(S) && S.buzz.status !== 'closed') act('judge', { correct: false });
+  else if (k === 't') act('timerStart', { seconds: +($('tsecs')?.value || 30) });
+  else if (k === 'x' && S.game?.type === 'feud') game('strike');
+
+  else return;
+  e.preventDefault();
+});
+</script></body></html>

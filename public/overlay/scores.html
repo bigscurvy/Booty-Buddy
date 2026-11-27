@@ -1,0 +1,40 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Scoreboard Strip</title>
+<link rel="stylesheet" href="/theme.css">
+<!-- OBS Browser Source 1920x1080. Options: ?pos=bottom|top  &hideOn=title,scores -->
+<style>
+/* --pw (pod width) and --k (text scale) are set by the script from the number of players, so 2 or 12 both fit */
+#strip{position:absolute;left:0;right:0;display:flex;flex-wrap:wrap;justify-content:center;gap:calc(18px*var(--k,1));padding:0 40px;transition:opacity .4s}
+body.bottom #strip{bottom:30px} body.top #strip{top:30px}
+.pod{width:var(--pw,300px);flex:none;border-radius:calc(16px*var(--k,1));overflow:hidden;background:linear-gradient(180deg,var(--panel-2),var(--panel));border:calc(4px*var(--k,1)) solid var(--c);box-shadow:var(--shadow);text-align:center;transition:transform .25s}
+.pod .n{background:var(--c);color:#111;font-weight:800;font-size:calc(32px*var(--k,1));padding:calc(4px*var(--k,1)) calc(12px*var(--k,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pod .s{font-family:var(--display);font-size:calc(62px*var(--k,1));padding:calc(2px*var(--k,1)) 10px;white-space:nowrap}
+.pod .s.neg{color:var(--bad)}
+.pod.won{transform:translateY(-14px) scale(1.05);--glow:var(--c);animation:pulse 1s infinite}
+.pod.excl{filter:grayscale(1) brightness(.6)}
+.pod .chk{font-size:calc(24px*var(--k,1));height:0;line-height:0;position:relative;top:-8px;color:var(--good)}
+</style></head>
+<body class="overlay">
+<div id="strip"></div>
+<script src="/shared.js"></script>
+<script>
+document.body.classList.add(GS.qs.get('pos') === 'top' ? 'top' : 'bottom');
+const hideOn = (GS.qs.get('hideOn') ?? 'title,scores,join').split(',');
+const strip = document.getElementById('strip');
+GS.lay('scores', GS.qs.get('pos') === 'top' ? '50% 0' : '50% 100%', strip);
+GS.connect({ onState: s => {
+  GS.applyTheme(s);
+  strip.style.opacity = !GS.demo && hideOn.includes(s.screen) ? 0 : 1;
+  // fit any number of players: one row while pods stay readable, two rows beyond that (Host Panel → Show & settings can force either)
+  const n = Math.max(1, s.players.length), pref = s.settings?.scoreRows || 'auto';
+  const rows = pref === '1' ? 1 : pref === '2' ? (n > 1 ? 2 : 1) : n > 8 ? 2 : 1, per = Math.ceil(n / rows);
+  const gap = per > 6 ? 12 : 18, pw = Math.min(340, Math.floor((1840 - gap * (per - 1)) / per)), k = Math.max(.5, Math.min(1, pw / 250)) * (rows === 2 ? .85 : 1);
+  strip.style.setProperty('--pw', pw + 'px'); strip.style.setProperty('--k', k.toFixed(3)); strip.style.gap = `${rows === 2 ? 8 : 0}px ${gap}px`;
+  strip.style.maxWidth = ''; strip.style.padding = `0 ${Math.max(40, Math.floor((1920 - per * pw - (per - 1) * gap) / 2) - 2)}px`;
+  const leader = GS.buzzLeader(s);
+  strip.replaceChildren(...s.players.map(p => GS.h('div', { class: 'pod' + (s.buzz.status === 'won' && leader?.id === p.id ? ' won' : '') + (s.buzz.status !== 'closed' && s.buzz.excluded.includes(p.id) ? ' excl' : ''), style: `--c:${p.color}` },
+    GS.h('div', { class: 'n' }, p.name),
+    GS.h('div', { class: 's' + (p.score < 0 ? ' neg' : '') }, GS.money(p.score)),
+    s.input.open && !s.input.revealed && s.input.submitted.includes(p.id) ? GS.h('div', { class: 'chk' }, '✔ locked in') : '')));
+}});
+</script></body></html>

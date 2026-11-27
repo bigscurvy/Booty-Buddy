@@ -1,0 +1,235 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Buzzer</title>
+<link rel="stylesheet" href="/theme.css">
+<style>
+html,body{height:100%}
+body{background:#070b24;color:#fff;font-family:var(--body);display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:#0e1440;border-bottom:3px solid var(--c,var(--accent))}
+header .nm{font-weight:800;font-size:20px}header .sc{font-family:var(--display);font-size:28px}
+#dot{width:10px;height:10px;border-radius:50%;background:var(--bad);display:inline-block;margin-right:8px}#dot.on{background:var(--good)}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:18px}
+#join{width:100%;max-width:420px;text-align:center}
+#join h1{font-family:var(--display);font-size:44px;margin:0 0 6px;color:var(--accent)}
+#link{padding:8px 14px;background:#3a2a00;color:#ffd97a;font-size:14px;font-weight:700;text-align:center}
+#link.bad{background:#4a0f1c;color:#ffb3c1}
+input,button{font:inherit}
+.inp{width:100%;padding:16px;font-size:22px;border-radius:12px;border:2px solid #fff3;background:#fff;color:#111;margin:10px 0}
+.btn{width:100%;padding:16px;font-size:22px;font-weight:800;border:0;border-radius:12px;background:var(--accent);color:#111;cursor:pointer}
+.btn:disabled{opacity:.4}
+#buzzer{width:min(78vw,62vh,420px);aspect-ratio:1;border-radius:50%;border:0;font-family:var(--display);font-size:clamp(48px,14vw,90px);color:#fff;cursor:pointer;
+  background:radial-gradient(circle at 35% 30%,#fff5,transparent 40%),var(--c,#e63946);box-shadow:0 14px 0 #0008,0 0 0 10px #ffffff18;transition:transform .06s,filter .2s,box-shadow .06s;text-shadow:0 4px 0 #0006;-webkit-tap-highlight-color:transparent}
+#buzzer:active,#buzzer.pressed{transform:translateY(10px);box-shadow:0 4px 0 #0008,0 0 0 10px #ffffff18}
+#buzzer.closed{filter:grayscale(.85) brightness(.6)}
+#buzzer.won{animation:pulse 1s infinite;--glow:var(--c)}
+#status{font-size:24px;font-weight:800;text-align:center;min-height:34px}
+#answer{width:100%;max-width:460px;background:#0e1440;border:3px solid var(--accent);border-radius:16px;padding:16px;text-align:center}
+#answer .prompt{font-size:20px;font-weight:700;margin-bottom:6px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.choices button{padding:22px;font-size:34px;font-family:var(--display);border-radius:12px;border:3px solid #fff4;background:#1c2670;color:#fff}
+.choices button.sel{background:var(--accent);color:#111}
+.choices button.long{font-family:var(--body);font-size:22px;font-weight:800;padding:18px 8px}
+#gamepanel{width:100%;max-width:460px;background:#0e1440;border:3px solid var(--c,var(--accent));border-radius:16px;padding:16px;text-align:center}
+#gamepanel .big{font-family:var(--display);font-size:clamp(34px,11vw,56px);line-height:1.05;overflow-wrap:anywhere}
+#gamepanel .plus{color:var(--accent);padding:0 8px}
+#gamepanel .lbl{font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+#gamepanel .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+#gamepanel .good{background:var(--good);color:#111}#gamepanel .pass{background:#39406e;color:#fff}
+body.compact #buzzer{width:min(46vw,30vh,220px);font-size:clamp(30px,9vw,48px)}
+small{color:var(--muted)}
+</style></head>
+<body>
+<header><div><span id="dot"></span><span class="nm" id="me">Not joined</span></div><div class="sc" id="myscore"></div></header>
+<div id="link" class="hidden"></div>
+<main>
+  <div id="join" class="hidden">
+    <h1 id="showtitle">Game Night</h1>
+    <p>Type your name to get your buzzer.</p>
+    <input id="name" class="inp" maxlength="24" placeholder="Your name" autocomplete="off">
+    <button id="joinBtn" class="btn">Join</button>
+    <p id="joinErr" style="color:var(--bad)"></p>
+  </div>
+  <div id="play" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:18px;width:100%">
+    <div id="status"></div>
+    <div id="gamepanel" class="hidden"></div>
+    <a id="casinoBtn" class="btn hidden" href="/casino" style="max-width:420px;text-decoration:none;text-align:center;background:#00e701;color:#05250a;font-size:22px">🎰 Enter the casino</a>
+    <button id="audioBtn" class="btn hidden" style="max-width:420px">🔊 Tap to hear song clips on this phone</button>
+    <button id="buzzer" class="closed">BUZZ</button>
+    <div id="answer" class="hidden"></div>
+    <small id="lat"></small>
+  </div>
+</main>
+<script src="/shared.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let token = GS.store.get('gs-token') || '';
+let me = null, S = null, rtt = [], conn, sentValue = null, lastPrompt = null;
+let flash = '', flashUntil = 0;
+const setFlash = (msg, ms = 2000) => { flash = msg; flashUntil = Date.now() + ms; $('status').textContent = msg; setTimeout(render, ms + 50); };
+async function post(url, data) {
+  try { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); const j = await r.json().catch(() => ({})); return { ok: r.ok, ...j }; }
+  catch { return { ok: false, error: 'No connection to the game — check your signal' }; }
+}
+
+function showJoin(err = '') { $('join').classList.remove('hidden'); $('play').classList.add('hidden'); $('play').style.display = 'none'; $('joinErr').textContent = err; }
+function showPlay() { $('join').classList.add('hidden'); $('play').classList.remove('hidden'); $('play').style.display = 'flex'; }
+
+$('joinBtn').onclick = async () => {
+  const name = $('name').value.trim(); if (!name) return;
+  const r = await post('/api/join', { name });
+  if (!r.ok) return showJoin(r.error);
+  token = r.token; GS.store.set('gs-token', token); conn.reconnect(token); showPlay(); $('me').textContent = r.name;
+};
+$('name').onkeydown = e => { if (e.key === 'Enter') $('joinBtn').click(); };
+
+// Show the join screen straight away — if the live connection is slow or blocked,
+// the player still sees something they can use instead of a blank page.
+if (token) showPlay(); else showJoin();
+let everConnected = false;
+const linkBar = (msg, bad) => { const l = $('link'); l.textContent = msg || ''; l.className = msg ? (bad ? 'bad' : '') : 'hidden'; };
+linkBar('Connecting to the game…');
+setTimeout(() => { if (!everConnected) linkBar("Can't reach the game yet — check the link the host sent, or reload this page.", true); }, 6000);
+
+conn = GS.connect({ token,
+  onHello: h => { me = h.pid; if (!me) { if (token) { token = ''; GS.store.set('gs-token', ''); } showJoin(); } else showPlay(); },
+  onStatus: on => { $('dot').classList.toggle('on', on); if (on) { everConnected = true; linkBar(''); } else if (everConnected) linkBar('Reconnecting…'); },
+  onState: s => { S = s; GS.applyTheme(s); render(); },
+  onFx: f => { if (f.name === 'buzz' && f.data.pid === me && navigator.vibrate) navigator.vibrate(200); phoneTune(f); },
+});
+
+function render() {
+  const s = S; if (!s) return;
+  $('showtitle').textContent = s.show.title;
+  const p = s.players.find(p => p.id === me);
+  if (!p) { if (me) { me = null; token = ''; showJoin('You were removed by the host. Join again?'); } $('me').textContent = 'Not joined'; $('myscore').textContent = ''; return; }
+  document.documentElement.style.setProperty('--c', p.color);
+  $('me').textContent = p.name; $('myscore').textContent = GS.money(p.score);
+  const b = s.buzz, pos = b.order.findIndex(o => o.pid === p.id), leader = GS.buzzLeader(s);
+  const excluded = b.excluded.includes(p.id);
+  const bz = $('buzzer');
+  bz.className = '';
+  let status = '';
+  if (b.status === 'closed') { bz.classList.add('closed'); status = 'Wait for the host…'; }
+  else if (excluded) { bz.classList.add('closed'); status = 'Locked out this turn'; }
+  else if (leader?.id === p.id && b.status === 'won') { bz.classList.add('won'); status = "You're in! Answer now 🎤"; }
+  else if (pos >= 0) status = `You buzzed #${pos + 1}`;
+  else if (b.status === 'won') status = `${leader?.name || 'Someone'} buzzed first`;
+  else status = 'BUZZERS OPEN!';
+  $('status').textContent = Date.now() < flashUntil ? flash : status;
+  renderAnswer(s, p);
+  renderGamePanel(s, p);
+}
+
+function renderAnswer(s, p) {
+  const box = $('answer'), inp = s.input;
+  if (!inp.open) { box.classList.add('hidden'); sentValue = null; lastPrompt = null; return; }
+  if (inp.eligible && !inp.eligible.includes(p.id)) { box.classList.remove('hidden'); box.dataset.sig = 'watch'; box.replaceChildren(GS.h('div', { class: 'prompt' }, inp.prompt), GS.h('small', {}, 'Others are answering this one — watch the stream.')); return; }
+  box.classList.remove('hidden');
+  const myPrompt = s.private?.prompt || inp.prompt;
+  const sig = JSON.stringify([myPrompt, inp.kind, inp.closed, inp.revealed, inp.choices]);
+  const submitted = inp.submitted.includes(p.id);
+  if (lastPrompt !== inp.prompt + inp.kind) { sentValue = null; lastPrompt = inp.prompt + inp.kind; }
+  if (box.dataset.sig === sig && !box.dataset.dirty) { const st = box.querySelector('.st'); if (st) st.textContent = submitted ? `Locked in: ${sentValue ?? '✔'}` : ''; return; }
+  box.dataset.sig = sig; box.replaceChildren();
+  box.append(GS.h('div', { class: 'prompt' }, myPrompt || 'Your answer'));
+  const locked = inp.closed;
+  if (inp.kind === 'choice') {
+    const wrap = GS.h('div', { class: 'choices' });
+    inp.choices.forEach(c => wrap.append(GS.h('button', { class: (sentValue === c ? 'sel' : '') + (c.length > 3 ? ' long' : ''), disabled: locked, onclick: async e => { sentValue = c; await post('/api/submit', { token, value: c }); wrap.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x.textContent === c)); render(); } }, c)));
+    box.append(wrap);
+  } else {
+    const field = GS.h('input', { class: 'inp', type: inp.kind === 'number' ? 'text' : 'text', inputmode: inp.kind === 'number' ? 'decimal' : 'text', placeholder: inp.kind === 'number' ? '$ amount' : 'Type your answer', disabled: locked, autocomplete: 'off' });
+    if (sentValue != null) field.value = sentValue;
+    const send = async () => { const v = field.value.trim(); if (!v) return; if (inp.kind === 'number' && isNaN(Number(v.replace(/[$,]/g, '')))) { alertMsg('Numbers only'); return; } const r = await post('/api/submit', { token, value: v }); if (r.ok) { sentValue = v; field.blur(); render(); } else alertMsg(r.error); };
+    field.onkeydown = e => { if (e.key === 'Enter') send(); };
+    box.append(field, GS.h('button', { class: 'btn', disabled: locked, onclick: send }, submitted ? 'Update answer' : 'Lock it in'));
+  }
+  box.append(GS.h('div', { class: 'st', style: 'margin-top:8px;color:var(--good);font-weight:700' }, submitted ? `Locked in: ${sentValue ?? '✔'}` : ''));
+  if (locked) box.append(GS.h('small', {}, inp.revealed ? 'Answers revealed' : 'Answers closed'));
+}
+function renderGamePanel(s, p) {
+  const gp = $('gamepanel'); const g = s.game; const pr = s.private; let kids = null, compact = false;
+  if (g?.type === 'mindmeld') {
+    const t = g.view.teams.find(t => t.members.includes(p.id));
+    if (t && t.words) {
+      compact = true;
+      const last = t.history[t.history.length - 1];
+      kids = [GS.h('div', { class: 'lbl' }, `${t.name} · try ${Math.min(t.attempt, g.view.attempts)} of ${g.view.attempts}`),
+        GS.h('div', { class: 'big' }, t.words[0], GS.h('span', { class: 'plus' }, '+'), t.words[1]),
+        t.status === 'matched' ? GS.h('div', { style: 'color:var(--good);font-weight:800;font-size:22px;margin-top:8px' }, `You matched! +${t.points}`) :
+        t.status === 'failed' ? GS.h('div', { style: 'color:var(--bad);font-weight:800;font-size:22px;margin-top:8px' }, 'Out of tries this round') :
+        last && g.view.stage === 'revealed' ? GS.h('div', { class: 'lbl', style: 'margin-top:8px' }, `Last try: ${last.answers.join(' vs ')}`) : ''];
+    }
+  } else if (g?.type === 'pyramid' && pr?.role === 'giver') {
+    compact = true;
+    kids = [GS.h('div', { class: 'lbl' }, pr.password ? `Give one-word clues · worth ${pr.value}` : `You give the clues · ${pr.left} left`),
+      GS.h('div', { class: 'big', style: 'margin:10px 0' }, pr.word || (pr.running ? '—' : 'Wait for the host to start')),
+      pr.word ? GS.h('div', { class: 'row2' },
+        GS.h('button', { class: 'btn good', onclick: () => playAction('correct') }, '✔ Got it'),
+        GS.h('button', { class: 'btn pass', onclick: () => playAction('pass') }, 'Pass ↻')) : ''];
+  } else if (g?.type === 'pyramid' && pr?.role === 'guesser') {
+    kids = [GS.h('div', { class: 'lbl' }, 'You are guessing'), GS.h('div', { class: 'big', style: 'font-size:34px' }, 'Listen to your partner!')];
+  } else if (g?.type === 'millionaire' && g.view.contestant === p.id) {
+    kids = [GS.h('div', { class: 'lbl' }, 'You are in the hot seat'), GS.h('div', { class: 'big', style: 'font-size:40px' }, '$' + (g.view.ladder[g.view.level]?.value || 0).toLocaleString())];
+  }
+  gp.classList.toggle('hidden', !kids);
+  if (kids) { const sig = JSON.stringify(kids.map(k => k && k.outerHTML)); if (gp.dataset.sig !== sig) { gp.dataset.sig = sig; gp.replaceChildren(...kids.filter(Boolean)); } }
+  document.body.classList.toggle('compact', compact);
+  const buzzIdle = s.buzz.status === 'closed';
+  const hideBuzzer = buzzIdle && (['mindmeld', 'newlywed'].includes(g?.type) || (g?.type === 'pyramid' && pr));
+  $('buzzer').style.display = hideBuzzer ? 'none' : ''; $('status').style.display = hideBuzzer ? 'none' : '';
+  $('casinoBtn').classList.toggle('hidden', g?.type !== 'casino');
+  const wantsAudio = g?.type === 'tune' && g.view.playOn !== 'obs';
+  $('audioBtn').classList.toggle('hidden', !wantsAudio || audioUnlocked);
+}
+async function playAction(name) {
+  const r = await post('/api/play', { token, name });
+  if (!r.ok && r.error) { $('status').textContent = r.error; }
+  if (navigator.vibrate) navigator.vibrate(40);
+}
+// ---- Name That Tune on phones (browsers only allow sound after a tap)
+let audioUnlocked = false, tuneEl = new Audio(), tuneStopT = null;
+function unlockAudio() {
+  if (audioUnlocked) return; audioUnlocked = true;
+  tuneEl.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+  tuneEl.play().catch(() => {}); render();
+}
+$('audioBtn').onclick = unlockAudio;
+document.addEventListener('pointerdown', () => { if (S?.game?.type === 'tune') unlockAudio(); }, { capture: true });
+function phoneTune(f) {
+  if (f.name === 'tune-stop') { clearTimeout(tuneStopT); tuneEl.pause(); return; }
+  if (f.name !== 'tune-play' || f.data.playOn === 'obs' || !audioUnlocked) return;
+  clearTimeout(tuneStopT); tuneEl.pause(); tuneEl.src = f.data.src;
+  const go = () => { try { tuneEl.currentTime = f.data.start || 0; } catch {} tuneEl.play().catch(() => {}); };
+  if (tuneEl.readyState >= 1) go(); else tuneEl.addEventListener('loadedmetadata', go, { once: true });
+  tuneStopT = setTimeout(() => tuneEl.pause(), (f.data.seconds || 10) * 1000);
+}
+function alertMsg(m) { const st = $('answer').querySelector('.st'); if (st) { st.style.color = 'var(--bad)'; st.textContent = m; setTimeout(() => st.style.color = 'var(--good)', 1500); } }
+
+async function doBuzz() {
+  if (!token) return;
+  const bz = $('buzzer'); bz.classList.add('pressed'); setTimeout(() => bz.classList.remove('pressed'), 120);
+  const lat = rtt.length ? Math.min(...rtt) / 2 : 0;
+  const r = await post('/api/buzz', { token, lat });
+  if (r.rejoin) { token = ''; return showJoin('Please join again'); }
+  // show what the server said straight away, even if live updates are lagging
+  if (r.status === 'closed') setFlash('Buzzers are closed — wait for the host');
+  else if (r.status === 'excluded') setFlash('Locked out this turn');
+  else if (r.status === 'in' || r.status === 'already') { setFlash(`You buzzed #${r.position || 1}`, 1200); if (navigator.vibrate) navigator.vibrate(60); }
+  else if (r.error) linkBar(r.error, true);
+}
+$('buzzer').addEventListener('pointerdown', e => { e.preventDefault(); doBuzz(); });
+document.addEventListener('keydown', e => { if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); doBuzz(); } });
+
+async function ping() {
+  const t0 = performance.now();
+  try {
+    const best = rtt.length ? Math.round(Math.min(...rtt)) : 0;
+    await fetch(`/api/ping${token ? `?token=${encodeURIComponent(token)}&rtt=${best}` : ''}`, { cache: 'no-store' });
+    rtt.push(performance.now() - t0); if (rtt.length > 6) rtt.shift();
+    const ms = Math.round(Math.min(...rtt));
+    $('lat').textContent = `ping ${ms} ms${ms > 250 ? ' — your buzz is time-adjusted for this' : ''}`;
+  } catch {}
+}
+ping(); setInterval(ping, 4000);
+</script></body></html>

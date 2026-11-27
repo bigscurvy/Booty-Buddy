@@ -1,0 +1,13 @@
+{
+  "name": "booty-buddy",
+  "version": "1.0.0",
+  "description": "Host game-show nights on stream with OBS overlays and phone buzzers.",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
